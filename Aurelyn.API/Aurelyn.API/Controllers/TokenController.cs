@@ -176,7 +176,6 @@ namespace Aurelyn.API.Controllers
         #endregion
 
         #region Verify Otp
-        // Step 2 of login: check the OTP and issue the tokens.
         [HttpPost("verify-otp")]
         [AllowAnonymous]
         public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpModel model)
