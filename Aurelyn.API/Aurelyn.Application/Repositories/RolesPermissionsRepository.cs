@@ -51,6 +51,7 @@ namespace Aurelyn.Application.Repositories
                 if(result is not null)
                 {
                     data.RolesPermissions = result.Read<RolesPermissions>().ToList();
+                    data.TotalCount = result.Read<int>().FirstOrDefault();
                 }
             }
             return data;

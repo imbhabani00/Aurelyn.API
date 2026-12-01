@@ -32,7 +32,7 @@ namespace Aurelyn.API.Controllers
         [HttpGet]
         [Route("roles-permissions")]
         [Authorize]
-        public async Task<IActionResult> GetRolesPermissions(RoleSortWithPageParameters parameters)
+        public async Task<IActionResult> GetRolesPermissions([FromQuery] RoleSortWithPageParameters parameters)
         {
             var apiResponse = new ApiResponse();
             try
@@ -50,7 +50,7 @@ namespace Aurelyn.API.Controllers
             }
             return new ObjectResult(apiResponse);
         }
-        #endregion
+        #endregion  
 
         //#region GetRoleById
         //[HttpGet]
