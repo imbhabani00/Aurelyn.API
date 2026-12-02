@@ -1,6 +1,9 @@
-﻿using Aurelyn.Application.Dtos.Response.RolesPermissions;
+﻿using Aurelyn.Application.Dtos.Request.RolesPermissions;
+using Aurelyn.Application.Dtos.Response;
+using Aurelyn.Application.Dtos.Response.RolesPermissions;
 using Aurelyn.Application.Repositories;
 using Aurelyn.Domain.Common;
+using Aurelyn.Domain.Models;
 using Aurelyn.Domain.Models.RolesPermissions;
 using AutoMapper;
 
@@ -9,14 +12,8 @@ namespace Aurelyn.Application.Services
     #region Interface
     public interface IRolesPermissionsService
     {
-        Task<RolesPermissionsResponseList> GetRolesPermissionsAsync(RoleSortWithPageParameters parameters, int tenantId, int userId);
-        //Task<RoleDetail?> GetRoleByIdAsync(int roleId, int tenantId);
-        //Task<RoleActionResult> SaveRoleAsync(RoleSaveRequest request, int tenantId, int actingUserId, string? ip);
-        //Task<RoleActionResult> SetRoleActiveAsync(int roleId, bool isActive, int tenantId, int actingUserId, string? ip);
-        //Task<RoleActionResult> DeleteRoleAsync(int roleId, int tenantId, int actingUserId, string? ip);
-        //Task<RoleMatrix?> GetPermissionMatrixAsync(int roleId, int tenantId, int actingUserId);
-        //Task<RoleActionResult> SaveRolePermissionsAsync(int roleId, List<int> permissionIds, int tenantId, int actingUserId, string? ip);
-        //Task<List<UserPermission>> GetUserPermissionsAsync(int userId, int tenantId);
+        Task<RolesResponseList> GetRolesAsync(RoleSortWithPageParameters parameters, int tenantId, int userId);
+        Task<GenericSaveResponse> RolesSaveAsync(RolesPermissionsRequest rolesPermissionsRequest, int tenantId, int userId, string ipAddress);
     }
     #endregion
 
@@ -36,10 +33,19 @@ namespace Aurelyn.Application.Services
         #endregion
 
         #region GetRolesPermissionsAsync
-        public async Task<RolesPermissionsResponseList> GetRolesPermissionsAsync(RoleSortWithPageParameters parameters, int tenantId, int userId)
+        public async Task<RolesResponseList> GetRolesAsync(RoleSortWithPageParameters parameters, int tenantId, int userId)
         {
-           var request = await _rolesPermissionsRepository.GetRolesPermissions(parameters, tenantId, userId);
-            var response = _mapper.Map<RolesPermissionsList, RolesPermissionsResponseList>(request);
+           var request = await _rolesPermissionsRepository.GetRoles(parameters, tenantId, userId);
+            var response = _mapper.Map<RolesList, RolesResponseList>(request);
+            return response;
+        }
+        #endregion
+
+        #region RolesSave
+        public async Task<GenericSaveResponse> RolesSaveAsync(RolesPermissionsRequest rolesPermissionsRequest, int tenantId, int userId, string ipAddress)
+        {
+            var request = await _rolesPermissionsRepository.RolesSave(rolesPermissionsRequest,tenantId , userId , ipAddress);
+            var response = _mapper.Map<SaveResponse , GenericSaveResponse>(request);
             return response;
         }
         #endregion

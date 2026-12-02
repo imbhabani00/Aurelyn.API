@@ -1,4 +1,5 @@
 ﻿using Asp.Versioning;
+using Aurelyn.Application.Dtos.Request.RolesPermissions;
 using Aurelyn.Application.Dtos.Response;
 using Aurelyn.Application.Services;
 using Aurelyn.Domain.Common;
@@ -28,19 +29,19 @@ namespace Aurelyn.API.Controllers
         }
         #endregion
 
-        #region GetRolesPermissions
+        #region GetRoles
         [HttpGet]
-        [Route("roles-permissions")]
+        [Route("roles")]
         [Authorize]
-        public async Task<IActionResult> GetRolesPermissions([FromQuery] RoleSortWithPageParameters parameters)
+        public async Task<IActionResult> GetRoles([FromQuery] RoleSortWithPageParameters parameters)
         {
             var apiResponse = new ApiResponse();
             try
             {
                 var userId = CurrentUserId ?? 0;
                 var tenantId = CurrentTenantId ?? 0;
-                var response = await _rolesPermissionsService.GetRolesPermissionsAsync(parameters, tenantId, userId);
-                apiResponse = response is not null ? CreateSuccessApiResponse(response , HttpStatusCode.OK , "Roles list retrived successfully.") :
+                var response = await _rolesPermissionsService.GetRolesAsync(parameters, tenantId, userId);
+                apiResponse = response is not null ? CreateSuccessApiResponse(response, HttpStatusCode.OK, "Roles list retrived successfully.") :
                     CreateFailedApiResponse("", HttpStatusCode.NotFound, "No roles found.");
             }
             catch (Exception ex)
@@ -50,7 +51,66 @@ namespace Aurelyn.API.Controllers
             }
             return new ObjectResult(apiResponse);
         }
-        #endregion  
+        #endregion
+
+        #region RolesSave
+        [HttpPost]
+        [Route("save")]
+        [Authorize]
+        public async Task<IActionResult> RolesSave(RolesPermissionsRequest rolesPermissionsRequest)
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var tenantId = CurrentTenantId ?? 0;
+                var userId = CurrentUserId ?? 0;
+                var ipAddress = GetIpAddress();
+                var response = await _rolesPermissionsService.RolesSaveAsync(rolesPermissionsRequest, tenantId, userId, ipAddress);
+                switch (response.ReturnValue)
+                {
+                    case 0:
+                        apiResponse = CreateSuccessApiResponse(
+                            response.NewId,
+                            HttpStatusCode.OK,
+                            "Role saved successfully.");
+                        break;
+
+                    case 1:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.Conflict, "Role code already exists.");
+                        break;
+
+                    case 2:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.Conflict, "Role name already exists.");
+                        break;
+
+                    case 3:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.Forbidden, "You are not allowed to perform this operation.");
+                        break;
+
+                    case 4:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.BadRequest, "Invalid role code.");
+                        break;
+
+                    case 5:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.NotFound, "Role not found.");
+                        break;
+
+                    case 6:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.BadRequest, "Invalid role type.");
+                        break;
+
+                    default:
+                        apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError, "Something went wrong.");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "RolesSave: Error occurred while saving roles");
+            }
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
 
         //#region GetRoleById
         //[HttpGet]

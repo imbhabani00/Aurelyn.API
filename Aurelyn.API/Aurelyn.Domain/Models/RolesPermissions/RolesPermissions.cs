@@ -1,6 +1,6 @@
 ﻿namespace Aurelyn.Domain.Models.RolesPermissions
 {
-    public class RolesPermissions
+    public class Roles
     {
         public int RoleId { get; set; }
         public string RoleName { get; set; }
@@ -14,9 +14,9 @@
         public bool CanEdit { get; set; }
     }
 
-    public class RolesPermissionsList
+    public class RolesList
     {
-        public List<RolesPermissions> RolesPermissions { get; set; }
+        public List<Roles> Roles { get; set; }
         public int TotalCount { get; set; }
     }
 }

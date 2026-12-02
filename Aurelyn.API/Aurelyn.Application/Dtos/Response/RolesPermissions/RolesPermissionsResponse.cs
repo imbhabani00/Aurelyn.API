@@ -1,6 +1,6 @@
 ﻿namespace Aurelyn.Application.Dtos.Response.RolesPermissions
 {
-    public class RolesPermissionsResponse
+    public class RolesResponse
     {
         public int RoleId { get; set; }
         public string RoleName { get; set; }
@@ -14,9 +14,9 @@
         public bool CanEdit { get; set; }
     }
 
-    public class RolesPermissionsResponseList
+    public class RolesResponseList
     {
-        public List<RolesPermissionsResponse> RolesPermissions { get; set; }
+        public List<RolesResponse> Roles { get; set; }
         public int TotalCount { get; set; }
     }
 }

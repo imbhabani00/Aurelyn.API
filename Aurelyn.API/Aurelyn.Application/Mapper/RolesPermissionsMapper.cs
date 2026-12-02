@@ -8,8 +8,8 @@ namespace Aurelyn.Application.Mapper
     {
         public RolesPermissionsMapper() 
         {
-            CreateMap<RolesPermissions, RolesPermissionsResponse>();
-            CreateMap<RolesPermissionsList, RolesPermissionsResponseList>();
+            CreateMap<Roles, RolesResponse>();
+            CreateMap<RolesList, RolesResponseList>();
         }
     }
 }
