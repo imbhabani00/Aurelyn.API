@@ -1,6 +1,7 @@
 ﻿using Aurelyn.Domain.Models.LookUp;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using System.Data;
 
 namespace Aurelyn.Application.Repositories
 {
@@ -33,10 +34,16 @@ namespace Aurelyn.Application.Repositories
                 var dynamicParameters = new DynamicParameters();
                 dynamicParameters.Add("@TenantId" , tenantId);
                 dynamicParameters.Add("@ActingUserId" , userId);
+                dynamicParameters.Add(name:"@ReturnValue" , DbType.Int32 , direction:ParameterDirection.ReturnValue);
 
-                var result = await dbConnection.QueryMultipleAsync("[dbo].[Lookup_GetRoles_Types]", 
+                var result = await dbConnection.QueryMultipleAsync("[dbo].[Lookup_GetRoles_Types]",
                     dynamicParameters,
                     commandType: System.Data.CommandType.StoredProcedure);
+                if (result is not null)
+                {
+                    data.LookUps = result.Read<LookUp>().ToList();
+                    data.ReturnValue = dynamicParameters.Get<int>("@ReturnValue");
+                }
             }
             return data;
         }
