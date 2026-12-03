@@ -14,6 +14,9 @@ namespace Aurelyn.Application.Services
     {
         Task<RolesResponseList> GetRolesAsync(RoleSortWithPageParameters parameters, int tenantId, int userId);
         Task<GenericSaveResponse> RolesSaveAsync(RolesPermissionsRequest rolesPermissionsRequest, int tenantId, int userId, string ipAddress);
+        Task<RolesResponse> RoleByIdAsync(int roleId, int tenantId);
+        Task<GenericSaveResponse> RoleDeleteAsync(int roleId, int tenantId, int userId, string ipAddress);
+        Task<GenericSaveResponse> ActiveInactiveAsync(int roleId, int tenantId, bool isActive, int userId, string ipAddress);
     }
     #endregion
 
@@ -35,73 +38,46 @@ namespace Aurelyn.Application.Services
         #region GetRolesPermissionsAsync
         public async Task<RolesResponseList> GetRolesAsync(RoleSortWithPageParameters parameters, int tenantId, int userId)
         {
-           var request = await _rolesPermissionsRepository.GetRoles(parameters, tenantId, userId);
+            var request = await _rolesPermissionsRepository.GetRoles(parameters, tenantId, userId);
             var response = _mapper.Map<RolesList, RolesResponseList>(request);
             return response;
         }
         #endregion
 
-        #region RolesSave
+        #region RolesSaveAsync
         public async Task<GenericSaveResponse> RolesSaveAsync(RolesPermissionsRequest rolesPermissionsRequest, int tenantId, int userId, string ipAddress)
         {
-            var request = await _rolesPermissionsRepository.RolesSave(rolesPermissionsRequest,tenantId , userId , ipAddress);
-            var response = _mapper.Map<SaveResponse , GenericSaveResponse>(request);
+            var request = await _rolesPermissionsRepository.RolesSave(rolesPermissionsRequest, tenantId, userId, ipAddress);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
             return response;
         }
         #endregion
 
-        //#region GetRoleByIdAsync
-        //public async Task<RoleDetail?> GetRoleByIdAsync(int roleId, int tenantId)
-        //{
-        //    return await _rolesPermissionsRepository.GetRoleById(roleId, tenantId);
-        //}
-        //#endregion
+        #region RoleByIdAsync
+        public async Task<RolesResponse> RoleByIdAsync(int roleId, int tenantId)
+        {
+            var request = await _rolesPermissionsRepository.RoleById(roleId, tenantId);
+            var response = _mapper.Map<Roles, RolesResponse>(request);
+            return response;
+        }
+        #endregion
 
-        //#region SaveRoleAsync
-        //public async Task<RoleActionResult> SaveRoleAsync(RoleSaveRequest request, int tenantId, int actingUserId, string? ip)
-        //{
-        //    var model = _mapper.Map<RoleSave>(request);
-        //    model.TenantId = tenantId;
-        //    model.ActingUserId = actingUserId;
-        //    model.IPAddress = ip;
-        //    return await _rolesPermissionsRepository.SaveRole(model);
-        //}
-        //#endregion
+        #region RoleDeleteAsync
+        public async Task<GenericSaveResponse> RoleDeleteAsync(int roleId, int tenantId, int userId, string ipAddress)
+        {
+            var request = await _rolesPermissionsRepository.RoleDelete(roleId, tenantId, userId, ipAddress);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
+        }
+        #endregion
 
-        //#region SetRoleActiveAsync
-        //public async Task<RoleActionResult> SetRoleActiveAsync(int roleId, bool isActive, int tenantId, int actingUserId, string? ip)
-        //{
-        //    return await _rolesPermissionsRepository.SetRoleActive(roleId, tenantId, isActive, actingUserId, ip);
-        //}
-        //#endregion
-
-        //#region DeleteRoleAsync
-        //public async Task<RoleActionResult> DeleteRoleAsync(int roleId, int tenantId, int actingUserId, string? ip)
-        //{
-        //    return await _rolesPermissionsRepository.DeleteRole(roleId, tenantId, actingUserId, ip);
-        //}
-        //#endregion
-
-        //#region GetPermissionMatrixAsync
-        //public async Task<RoleMatrix?> GetPermissionMatrixAsync(int roleId, int tenantId, int actingUserId)
-        //{
-        //    return await _rolesPermissionsRepository.GetPermissionMatrix(roleId, tenantId, actingUserId);
-        //}
-        //#endregion
-
-        //#region SaveRolePermissionsAsync
-        //public async Task<RoleActionResult> SaveRolePermissionsAsync(int roleId, List<int> permissionIds, int tenantId, int actingUserId, string? ip)
-        //{
-        //    var json = JsonSerializer.Serialize(permissionIds.Distinct());
-        //    return await _rolesPermissionsRepository.SaveRolePermissions(roleId, tenantId, json, actingUserId, ip);
-        //}
-        //#endregion
-
-        //#region GetUserPermissionsAsync
-        //public async Task<List<UserPermission>> GetUserPermissionsAsync(int userId, int tenantId)
-        //{
-        //    return await _rolesPermissionsRepository.GetUserPermissions(userId, tenantId);
-        //}
-        //#endregion
+        #region ActiveInactiveAsync
+        public async Task<GenericSaveResponse> ActiveInactiveAsync(int roleId, int tenantId, bool isActive, int userId, string ipAddress)
+        {
+            var request = await _rolesPermissionsRepository.ActiveInactive(roleId, tenantId, isActive, userId, ipAddress);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
+        }
+        #endregion
     }
 }
