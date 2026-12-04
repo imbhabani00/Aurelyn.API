@@ -10,6 +10,9 @@ namespace Aurelyn.Application.Mapper
         {
             CreateMap<Roles, RolesResponse>();
             CreateMap<RolesList, RolesResponseList>();
+            CreateMap<RoleMatrixHeader, RoleMatrixHeaderResponse>();
+            CreateMap<PermissionRow, PermissionRowResponse>();
+            CreateMap<RoleMatrix, RoleMatrixResponse>();
         }
     }
 }
