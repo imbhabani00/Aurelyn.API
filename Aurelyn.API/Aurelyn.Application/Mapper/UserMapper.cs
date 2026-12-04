@@ -24,6 +24,7 @@ namespace Aurelyn.Application.Mapper
             CreateMap<AuthenticateResult, AuthenticateResultResponse>();
             CreateMap<LoginFailureResult, LoginFailureResponse>();
             CreateMap<UserLookup, UserLookupResponse>();
+            CreateMap<RotateSession, RotateSessionResponse>();
         }
     }
 }
