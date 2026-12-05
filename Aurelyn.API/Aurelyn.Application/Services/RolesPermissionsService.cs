@@ -17,6 +17,8 @@ namespace Aurelyn.Application.Services
         Task<RolesResponse> RoleByIdAsync(int roleId, int tenantId);
         Task<GenericSaveResponse> RoleDeleteAsync(int roleId, int tenantId, int userId, string ipAddress);
         Task<GenericSaveResponse> ActiveInactiveAsync(int roleId, int tenantId, bool isActive, int userId, string ipAddress);
+        Task<RoleMatrixResponse> PermissionMatrixAsync(int roleId, int tenantId, int userId);
+        Task<GenericSaveResponse> PermissionsSaveAsync(PermissionsRequest permissionsRequest, int tenantId, int userId, string ipAddress);
     }
     #endregion
 
@@ -75,6 +77,24 @@ namespace Aurelyn.Application.Services
         public async Task<GenericSaveResponse> ActiveInactiveAsync(int roleId, int tenantId, bool isActive, int userId, string ipAddress)
         {
             var request = await _rolesPermissionsRepository.ActiveInactive(roleId, tenantId, isActive, userId, ipAddress);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
+        }
+        #endregion
+
+        #region PermissionMatrixAsync
+        public async Task<RoleMatrixResponse> PermissionMatrixAsync(int roleId, int tenantId, int userId)
+        {
+            var request = await _rolesPermissionsRepository.PermissionMatrix(roleId, tenantId, userId);
+            var response = _mapper.Map<RoleMatrix, RoleMatrixResponse>(request);
+            return response;
+        }
+        #endregion
+
+        #region PermissionsSaveAsync
+        public async Task<GenericSaveResponse> PermissionsSaveAsync(PermissionsRequest permissionsRequest, int tenantId, int userId, string ipAddress)
+        {
+            var request = await _rolesPermissionsRepository.RolePermissionsSave(permissionsRequest, tenantId, userId, ipAddress);
             var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
             return response;
         }

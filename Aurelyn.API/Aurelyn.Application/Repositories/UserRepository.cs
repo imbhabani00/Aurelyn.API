@@ -35,6 +35,7 @@ namespace Aurelyn.Application.Repositories
         Task<UserLookup> GetByEmail(string email, string? tenantCode);
         Task<SaveResponse> UpdateProfile(UserProfileUpdateRequest model, int userId, int tenantId);
         Task<ProfilePicDbResult> UpdateProfilePicture(int userId, int tenantId, string ipAddress, string? newKey);
+        Task<UserPermisisonsList> GetPermissionsByUser(int userId, int tenantId);
     }
     #endregion
 
@@ -572,6 +573,26 @@ namespace Aurelyn.Application.Repositories
                 ReturnValue = parameter.Get<int>("@ReturnValue"),
                 OldKey = oldKey
             };
+        }
+        #endregion
+
+        #region GetPermissionsByUser
+        public async Task<UserPermisisonsList> GetPermissionsByUser(int userId, int tenantId)
+        {
+            var data = new UserPermisisonsList();
+            using (var dbConnection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("@UserId", userId);
+                dynamicParameters.Add("@TenantId", tenantId);
+                dynamicParameters.Add("@ReturnValue", dbType: DbType.Int32, direction: ParameterDirection.ReturnValue);
+                dbConnection.Open();
+                var result = await dbConnection.QueryMultipleAsync(
+                    "[dbo].[Permissions_GetByUser]", dynamicParameters, commandType: CommandType.StoredProcedure);
+                data.UserPermisisons = result.Read<UserPermisisons>().ToList();
+                data.TotalCount = dynamicParameters.Get<int>("@ReturnValue");
+            }
+            return data;
         }
         #endregion
     }
