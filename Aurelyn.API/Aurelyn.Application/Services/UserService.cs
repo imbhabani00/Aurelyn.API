@@ -46,6 +46,7 @@ namespace Aurelyn.Application.Services
         Task<bool> IsSameAsCurrentPasswordAsync(int userId, int tenantId, string password);
         Task<GenericSaveResponse> UpdateProfileAsync(UserProfileUpdateRequest model, int userId, int tenantId);
         Task<ProfilePictureResponse> UpdateProfilePictureAsync(int userId, int tenantId, string ipAddress, IFormFile? file);
+        Task<UserPermisisonsResponseList> PermissionsGetByUserAsync(int userId, int tenantId);
     }
     #endregion
 
@@ -403,6 +404,15 @@ namespace Aurelyn.Application.Services
         {
             try { await _r2StorageService.DeleteAsync(key); }
             catch (Exception ex) { _logger.LogWarning(ex, "R2 delete failed for {Key}", key); }
+        }
+        #endregion
+
+        #region PermissionsGetByUserAsync
+        public async Task<UserPermisisonsResponseList> PermissionsGetByUserAsync(int userId, int tenantId)
+        {
+            var permissions = await _userRepository.GetPermissionsByUser(userId, tenantId);
+            var response = _mapper.Map<UserPermisisonsList, UserPermisisonsResponseList>(permissions);
+            return response;
         }
         #endregion
     }

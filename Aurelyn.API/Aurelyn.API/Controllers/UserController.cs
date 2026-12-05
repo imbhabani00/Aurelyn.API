@@ -145,7 +145,6 @@ namespace Aurelyn.API.Controllers
         #endregion
 
         #region Helpers
-        // Audit failures must never break the request.
         private async Task WriteAuditAsync(int tenantId, int? userId, string actionType, string tableName, string recordId, string newValues)
         {
             try
@@ -266,6 +265,30 @@ namespace Aurelyn.API.Controllers
                                                       "An error occurred while processing your request");
             }
             return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region GetUserPermissions
+        [HttpGet("users-permissions")]
+        [Authorize]
+        public async Task<IActionResult> GetUserPermissions()
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+               
+                var permissions = await _userService.PermissionsGetByUserAsync(userId, tenantId);
+                apiResponse = CreateSuccessApiResponse(permissions);
+                return new ObjectResult(apiResponse);
+            }
+            catch (Exception ex)
+            {
+                apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError, "An error occurred while processing your request");
+                _logger.LogError(ex, "GetUserPermissions: Error occurred while fetching user permissions");
+                return new ObjectResult(apiResponse);
+            }
         }
         #endregion
     }

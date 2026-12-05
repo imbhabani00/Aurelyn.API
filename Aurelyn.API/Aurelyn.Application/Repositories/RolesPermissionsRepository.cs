@@ -16,6 +16,8 @@ namespace Aurelyn.Application.Repositories
         Task<Roles> RoleById(int roleId, int tenantId);
         Task<SaveResponse> RoleDelete(int roleId, int tenantId, int userId, string ipAddress);
         Task<SaveResponse> ActiveInactive(int roleId, int tenantId, bool isActive, int userId, string ipAddress);
+        Task<RoleMatrix> PermissionMatrix(int roleId, int tenantId, int userId);
+        Task<SaveResponse> RolePermissionsSave(PermissionsRequest permissionsRequest, int tenantId, int userId, string ipAddress);
     }
     #endregion
 
@@ -127,10 +129,10 @@ namespace Aurelyn.Application.Repositories
             using (var dbConnection = CreateConnection())
             {
                 var dynamicParameters = new DynamicParameters();
-                dynamicParameters.Add("@RoleId",roleId);
-                dynamicParameters.Add("@TenantId",tenantId);
-                dynamicParameters.Add("@ActingUserId",userId);
-                dynamicParameters.Add("@IPAddress",ipAddress);
+                dynamicParameters.Add("@RoleId", roleId);
+                dynamicParameters.Add("@TenantId", tenantId);
+                dynamicParameters.Add("@ActingUserId", userId);
+                dynamicParameters.Add("@IPAddress", ipAddress);
                 dbConnection.Open();
                 await dbConnection.ExecuteAsync(
                     "[dbo].[Roles_Delete]",
@@ -155,15 +157,66 @@ namespace Aurelyn.Application.Repositories
                 dynamicParameters.Add("@IsActive", isActive);
                 dynamicParameters.Add("@ActingUserId", userId);
                 dynamicParameters.Add("@IPAddress", ipAddress);
+                dynamicParameters.Add(name: "@ReturnValue", DbType.Int32, direction: ParameterDirection.ReturnValue);
                 dbConnection.Open();
-                await dbConnection.ExecuteAsync(
+                var result = await dbConnection.ExecuteAsync(
                     "[dbo].[Roles_ActiveInactive]",
                     dynamicParameters,
                     commandType: CommandType.StoredProcedure
                     );
+                data.ReturnValue = dynamicParameters.Get<int>("@ReturnValue");
                 dbConnection.Close();
             }
             return data;
+        }
+        #endregion
+
+        #region PermissionMatrix
+        public async Task<RoleMatrix> PermissionMatrix(int roleId, int tenantId, int userId)
+        {
+            var data = new RoleMatrix();
+            using (var dbConnection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("@RoleId", roleId);
+                dynamicParameters.Add("@TenantId", tenantId);
+                dynamicParameters.Add("@ActingUserId", userId);
+                dbConnection.Open();
+                var result = await dbConnection.QueryMultipleAsync(
+                    "[dbo].[RolePermissions_GetMatrix]",
+                    dynamicParameters,
+                    commandType: CommandType.StoredProcedure
+                    );
+                if (result is not null)
+                {
+                    data.Role = result.Read<RoleMatrixHeader>().FirstOrDefault() ?? new RoleMatrixHeader();
+                    data.Permissions = result.Read<PermissionRow>().ToList();
+                }
+                dbConnection.Close();
+            }
+            return data;
+        }
+        #endregion
+
+        #region RolePermissionsSave
+        public async Task<SaveResponse> RolePermissionsSave(PermissionsRequest permissionsRequest, int tenantId, int userId, string ipAddress)
+        {
+            var response = new SaveResponse();
+            using (var dbConnection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("@RoleId", permissionsRequest.RoleId);
+                dynamicParameters.Add("@TenantId", tenantId);
+                dynamicParameters.Add("@PermissionIds", permissionsRequest.PermissionIds);
+                dynamicParameters.Add("@ActingUserId", userId);
+                dynamicParameters.Add("@IPAddress", ipAddress);
+                dynamicParameters.Add(name: "@Returnvalue", DbType.Int32, direction: ParameterDirection.ReturnValue);
+                dbConnection.Open();
+                await dbConnection.ExecuteAsync("[dbo].[RolePermissions_Save]", dynamicParameters, commandType: CommandType.StoredProcedure);
+                response.ReturnValue = dynamicParameters.Get<int?>("@Returnvalue");
+                dbConnection.Close();
+            }
+            return response;
         }
         #endregion
     }
