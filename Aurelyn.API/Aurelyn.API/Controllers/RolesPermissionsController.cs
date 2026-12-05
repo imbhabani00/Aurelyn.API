@@ -265,5 +265,78 @@ namespace Aurelyn.API.Controllers
             return new ObjectResult(apiResponse);
         }
         #endregion
+
+        #region PermissionsSave
+        [HttpPost]
+        [Route("permission-matrix-save")]
+        [Authorize]
+        public async Task<IActionResult> PermissionsSave(PermissionsRequest permissionsRequest)
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var tenantId = CurrentTenantId ?? 0;
+                var userId = CurrentUserId ?? 0;
+                var ipAddress = GetIpAddress();
+                var response = await _rolesPermissionsService.PermissionsSaveAsync(permissionsRequest, tenantId, userId, ipAddress);
+                switch (response.ReturnValue)
+                {
+                    case 0:
+                        apiResponse = CreateSuccessApiResponse(
+                            response.NewId,
+                            HttpStatusCode.OK,
+                            "Role permissions saved successfully.");
+                        break;
+
+                    case 1:
+                        apiResponse = CreateFailedApiResponse(
+                            "",
+                            HttpStatusCode.NotFound,
+                            "Role not found.");
+                        break;
+
+                    case 2:
+                        apiResponse = CreateFailedApiResponse(
+                            "",
+                            HttpStatusCode.Forbidden,
+                            "You are not allowed to perform this operation.");
+                        break;
+
+                    case 3:
+                        apiResponse = CreateFailedApiResponse(
+                            "",
+                            HttpStatusCode.BadRequest,
+                            "Invalid permission IDs.");
+                        break;
+
+                    case 4:
+                        apiResponse = CreateFailedApiResponse(
+                            "",
+                            HttpStatusCode.BadRequest,
+                            "One or more permissions are invalid or inactive.");
+                        break;
+
+                    case 5:
+                        apiResponse = CreateFailedApiResponse(
+                            "",
+                            HttpStatusCode.Forbidden,
+                            "You cannot assign permissions that your role does not have.");
+                        break;
+
+                    default:
+                        apiResponse = CreateFailedApiResponse(
+                            "",
+                            HttpStatusCode.InternalServerError,
+                            "Something went wrong.");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PermissionsSave: Error occurred while saving role permissions");
+            }
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
     }
 }

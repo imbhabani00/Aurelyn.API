@@ -17,6 +17,7 @@ namespace Aurelyn.Application.Repositories
         Task<SaveResponse> RoleDelete(int roleId, int tenantId, int userId, string ipAddress);
         Task<SaveResponse> ActiveInactive(int roleId, int tenantId, bool isActive, int userId, string ipAddress);
         Task<RoleMatrix> PermissionMatrix(int roleId, int tenantId, int userId);
+        Task<SaveResponse> RolePermissionsSave(PermissionsRequest permissionsRequest, int tenantId, int userId, string ipAddress);
     }
     #endregion
 
@@ -194,6 +195,28 @@ namespace Aurelyn.Application.Repositories
                 dbConnection.Close();
             }
             return data;
+        }
+        #endregion
+
+        #region RolePermissionsSave
+        public async Task<SaveResponse> RolePermissionsSave(PermissionsRequest permissionsRequest, int tenantId, int userId, string ipAddress)
+        {
+            var response = new SaveResponse();
+            using (var dbConnection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("@RoleId", permissionsRequest.RoleId);
+                dynamicParameters.Add("@TenantId", tenantId);
+                dynamicParameters.Add("@PermissionIds", permissionsRequest.PermissionIds);
+                dynamicParameters.Add("@ActingUserId", userId);
+                dynamicParameters.Add("@IPAddress", ipAddress);
+                dynamicParameters.Add(name: "@Returnvalue", DbType.Int32, direction: ParameterDirection.ReturnValue);
+                dbConnection.Open();
+                await dbConnection.ExecuteAsync("[dbo].[RolePermissions_Save]", dynamicParameters, commandType: CommandType.StoredProcedure);
+                response.ReturnValue = dynamicParameters.Get<int?>("@Returnvalue");
+                dbConnection.Close();
+            }
+            return response;
         }
         #endregion
     }
