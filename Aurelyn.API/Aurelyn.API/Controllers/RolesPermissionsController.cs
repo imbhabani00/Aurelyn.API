@@ -152,7 +152,7 @@ namespace Aurelyn.API.Controllers
                 {
                     case 0:
                         apiResponse = CreateSuccessApiResponse(
-                            response.NewId,
+                            response,
                             HttpStatusCode.OK,
                             "Role deleted successfully.");
                         break;

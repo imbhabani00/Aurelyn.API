@@ -1,5 +1,6 @@
 ﻿namespace Aurelyn.Domain.Common
 {
+    #region SortWithPageParameters
     public class SortWithPageParameters
     {
         public int? PageNumber { get; set; }
@@ -8,9 +9,20 @@
         public string? SortParameter { get; set; }
         public string? SortDirection { get; set; }
     }
+    #endregion
 
+    #region RoleSortWithPageParameters
     public class RoleSortWithPageParameters : SortWithPageParameters
     {
         public bool? IsActive { get; set; }
     }
+    #endregion
+
+    #region UserSortWithPageParameters
+    public class UserSortWithPageParameters : SortWithPageParameters
+    {
+        public bool? IsActive { get; set; }
+        public int? RoleId { get; set; }
+    }
+    #endregion
 }

@@ -1,6 +1,6 @@
 ﻿namespace Aurelyn.Application.Dtos.Response.User
 {
-    #region
+    #region UserResponse
     public class UserResponse
     {
         public int UserId { get; set; }
@@ -38,6 +38,14 @@
     {
         public UserResponse AuthunticateUser { get; set; }
         public int ReturnValue { get; set; }
+    }
+    #endregion
+
+    #region UserDetailsResponseList
+    public class UserDetailsResponseList
+    {
+        public List<UserResponse> Users { get; set; }
+        public int TotalCount { get; set; }
     }
     #endregion
 

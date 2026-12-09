@@ -26,6 +26,29 @@ namespace Aurelyn.API.Controllers
         }
         #endregion
 
+        #region GetRoles
+        [HttpGet]
+        [Route("roles")]
+        [Authorize]
+        public async Task<IActionResult> GetRoles()
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var tenantId = CurrentTenantId ?? 0;
+                var response = await _lookupService.GetRolesAsync(tenantId);
+                apiResponse = response != null && response.LookUps != null && response.LookUps.Count > 0 ?
+                    CreateSuccessApiResponse(response, HttpStatusCode.OK, "Roles retrieved successfully.") :
+                    CreateFailedApiResponse("", HttpStatusCode.NotFound, "No roles found.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while fetching roles.");
+            }
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
         #region GetRolesTypes
         [HttpGet]
         [Route("roles-types")]
