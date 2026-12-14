@@ -5,7 +5,6 @@ using Aurelyn.Application.Services;
 using Aurelyn.Domain.Common;
 using Aurelyn.Domain.Models.AuditLog;
 using Aurelyn.Domain.Models.Authuntication;
-using Aurelyn.Domain.Models.RolesPermissions;
 using Aurelyn.Domain.Models.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
