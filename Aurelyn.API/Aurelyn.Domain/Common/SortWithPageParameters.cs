@@ -25,4 +25,11 @@
         public int? RoleId { get; set; }
     }
     #endregion
+
+    #region PatientSortWithPageParameters
+    public class PatientSortWithPageParameters : SortWithPageParameters
+    {
+        public bool? IsActive { get; set; }
+    }
+    #endregion
 }
