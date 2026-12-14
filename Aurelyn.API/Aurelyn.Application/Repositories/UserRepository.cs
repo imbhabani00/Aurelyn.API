@@ -39,7 +39,7 @@ namespace Aurelyn.Application.Repositories
         Task<ProfilePicDbResult> UpdateProfilePicture(int userId, int tenantId, string ipAddress, string? newKey);
         Task<UserPermisisonsList> GetPermissionsByUser(int userId, int tenantId);
         Task<SaveResponse> Invite(InviteRequest inviteRequest);
-        Task<UserDetailsList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId);
+        Task<UserViewList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId);
         Task<SaveResponse> Delete(int userId, int tenantId);
         Task<SaveResponse> ActiveInactive(bool isActive);
     }
@@ -627,23 +627,28 @@ namespace Aurelyn.Application.Repositories
         #endregion
 
         #region List
-        public async Task<UserDetailsList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId)
+        public async Task<UserViewList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId)
         {
-            var data = new UserDetailsList();
+            var data = new UserViewList();
             using (var dbConnection = CreateConnection())
             {
                 var parameters = new DynamicParameters();
-                parameters.Add("");
-                parameters.Add("");
-                parameters.Add("" , userId);
-                parameters.Add("", tenantId);
+                parameters.Add("@ActingUserId", userId);
+                parameters.Add("@TenantId", tenantId);
+                parameters.Add("@IsActive" , userSortWithPageParameters.IsActive);
+                parameters.Add("@RoleId" , userSortWithPageParameters.RoleId);
+                parameters.Add("@Search" , userSortWithPageParameters.SearchString);
+                parameters.Add("@PageNumber" , userSortWithPageParameters.PageNumber);
+                parameters.Add("@PageSize" , userSortWithPageParameters.PageSize);
+                parameters.Add("@SortParameter" , userSortWithPageParameters.SortParameter);
+                parameters.Add("@SortDirection" , userSortWithPageParameters.SortDirection);
 
                 dbConnection.Open();
-                var result = await dbConnection.QueryMultipleAsync("", parameters, commandType: CommandType.StoredProcedure);
+                var result = await dbConnection.QueryMultipleAsync("[dbo].[Users_GetList]", parameters, commandType: CommandType.StoredProcedure);
 
                 if (result is not null)
                 {
-                    data.Users = result.Read<UserDetails>().ToList();
+                    data.Users = result.Read<UserView>().ToList();
                     data.TotalCount = result.Read<int>().FirstOrDefault();
                 }
                 dbConnection.Close();

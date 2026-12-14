@@ -50,7 +50,7 @@ namespace Aurelyn.Application.Services
         Task<ProfilePictureResponse> UpdateProfilePictureAsync(int userId, int tenantId, string ipAddress, IFormFile? file);
         Task<UserPermisisonsResponseList> PermissionsGetByUserAsync(int userId, int tenantId);
         Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest);
-        Task<UserDetailsResponseList> ListAsync(UserSortWithPageParameters parameters , int userId , int tenantId);
+        Task<UserViewResponseList> ListAsync(UserSortWithPageParameters parameters , int userId , int tenantId);
         Task<GenericSaveResponse> DeleteAsync(int userId, int tenantId);
         Task<GenericSaveResponse> ActiveInactiveAsync(bool isActive);
     }
@@ -432,10 +432,10 @@ namespace Aurelyn.Application.Services
         #endregion
 
         #region ListAsync
-        public async Task<UserDetailsResponseList> ListAsync(UserSortWithPageParameters parameters, int userId, int tenantId)
+        public async Task<UserViewResponseList> ListAsync(UserSortWithPageParameters parameters, int userId, int tenantId)
         {
             var request = await _userRepository.List(parameters ,userId, tenantId);
-            var response = _mapper.Map<UserDetailsList, UserDetailsResponseList>(request);
+            var response = _mapper.Map<UserViewList, UserViewResponseList>(request);
             return response;
         }
         #endregion
