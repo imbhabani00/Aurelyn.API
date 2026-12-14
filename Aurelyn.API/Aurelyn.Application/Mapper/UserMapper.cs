@@ -27,6 +27,8 @@ namespace Aurelyn.Application.Mapper
             CreateMap<RotateSession, RotateSessionResponse>();
             CreateMap<UserPermisisons, UserPermisisonsResponse>();
             CreateMap<UserPermisisonsList, UserPermisisonsResponseList>();
+            CreateMap<UserView, UserViewResponse>();
+            CreateMap<UserViewList, UserViewResponseList>();
         }
     }
 }
