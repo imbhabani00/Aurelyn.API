@@ -71,6 +71,14 @@
     }
     #endregion
 
+    #region UserDetailsList
+    public class UserDetailsList
+    {
+        public List<UserDetails> Users { get; set; }
+        public int TotalCount { get; set; }
+    }
+    #endregion
+
     #region UserProfileUpdateRequest
     public class UserProfileUpdateRequest
     {
