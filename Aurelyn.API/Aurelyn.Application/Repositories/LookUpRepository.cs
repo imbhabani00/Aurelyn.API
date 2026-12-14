@@ -9,6 +9,7 @@ namespace Aurelyn.Application.Repositories
     public interface ILookUpRepository
     {
         Task<LookUpList> GetRolesTypes(int tenantId, int userId);
+        Task<LookUpList> GetRoles(int tenantId);
     }
     #endregion
 
@@ -22,6 +23,21 @@ namespace Aurelyn.Application.Repositories
         public LookUpRepository(IConfiguration configuration) :base(configuration)
         {
             _configuration = configuration;
+        }
+        #endregion
+
+        #region GetRoles
+        public async Task<LookUpList> GetRoles(int tenantId)
+        {
+            var data = new LookUpList();
+            using (var connection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("@TenantId");
+                dynamicParameters.Add("@ForUserCreate");
+                dynamicParameters.Add("@ActingUserId");
+            }
+            return data;
         }
         #endregion
 

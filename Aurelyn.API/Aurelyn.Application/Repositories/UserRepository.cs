@@ -1,4 +1,6 @@
-﻿using Aurelyn.Domain.Models;
+﻿using Aurelyn.Application.Dtos.Request.User;
+using Aurelyn.Domain.Common;
+using Aurelyn.Domain.Models;
 using Aurelyn.Domain.Models.AuditLog;
 using Aurelyn.Domain.Models.Authuntication;
 using Aurelyn.Domain.Models.User;
@@ -36,6 +38,10 @@ namespace Aurelyn.Application.Repositories
         Task<SaveResponse> UpdateProfile(UserProfileUpdateRequest model, int userId, int tenantId);
         Task<ProfilePicDbResult> UpdateProfilePicture(int userId, int tenantId, string ipAddress, string? newKey);
         Task<UserPermisisonsList> GetPermissionsByUser(int userId, int tenantId);
+        Task<SaveResponse> Invite(InviteRequest inviteRequest);
+        Task<UserDetailsList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId);
+        Task<SaveResponse> Delete(int userId, int tenantId);
+        Task<SaveResponse> ActiveInactive(bool isActive);
     }
     #endregion
 
@@ -591,6 +597,105 @@ namespace Aurelyn.Application.Repositories
                     "[dbo].[Permissions_GetByUser]", dynamicParameters, commandType: CommandType.StoredProcedure);
                 data.UserPermisisons = result.Read<UserPermisisons>().ToList();
                 data.TotalCount = dynamicParameters.Get<int>("@ReturnValue");
+            }
+            return data;
+        }
+        #endregion
+
+        #region Invite
+        public async Task<SaveResponse> Invite(InviteRequest inviteRequest)
+        {
+            var data = new SaveResponse();
+            using (var dbConnection = CreateConnection())
+            {
+                var parameters = new DynamicParameters();
+                parameters.Add("");
+                parameters.Add("");
+                parameters.Add("");
+                parameters.Add("");
+                parameters.Add("@ReturnValue", DbType.Int32, direction: ParameterDirection.ReturnValue);
+                parameters.Add("@NewId", DbType.Int32, direction: ParameterDirection.Output);
+
+                dbConnection.Close();
+                await dbConnection.ExecuteAsync("", parameters, commandType: CommandType.StoredProcedure);
+
+                data.ReturnValue = parameters.Get<int>("@ReturnValue");
+                data.NewId = parameters.Get<int>("@NewId");
+            }
+            return data;
+        }
+        #endregion
+
+        #region List
+        public async Task<UserDetailsList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId)
+        {
+            var data = new UserDetailsList();
+            using (var dbConnection = CreateConnection())
+            {
+                var parameters = new DynamicParameters();
+                parameters.Add("");
+                parameters.Add("");
+                parameters.Add("" , userId);
+                parameters.Add("", tenantId);
+
+                dbConnection.Open();
+                var result = await dbConnection.QueryMultipleAsync("", parameters, commandType: CommandType.StoredProcedure);
+
+                if (result is not null)
+                {
+                    data.Users = result.Read<UserDetails>().ToList();
+                    data.TotalCount = result.Read<int>().FirstOrDefault();
+                }
+                dbConnection.Close();
+            }
+            return data;
+        }
+        #endregion
+
+        #region Delete
+        public async Task<SaveResponse> Delete(int userId, int tenantId)
+        {
+            var data = new SaveResponse();
+            using (var dbConnection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("");
+                dynamicParameters.Add("@TenantId", tenantId);
+                dynamicParameters.Add("@ActingUserId", userId);
+                dynamicParameters.Add("");
+                dbConnection.Open();
+                await dbConnection.ExecuteAsync(
+                    "",
+                    dynamicParameters,
+                    commandType: CommandType.StoredProcedure
+                    );
+                dbConnection.Close();
+            }
+            return data;
+        }
+        #endregion
+
+        #region ActiveInactive
+        public async Task<SaveResponse> ActiveInactive(bool isActive)
+        {
+            var data = new SaveResponse();
+            using (var dbConnection = CreateConnection())
+            {
+                var dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("");
+                dynamicParameters.Add("");
+                dynamicParameters.Add("", isActive);
+                dynamicParameters.Add("");
+                dynamicParameters.Add("");
+                dynamicParameters.Add(name: "@ReturnValue", DbType.Int32, direction: ParameterDirection.ReturnValue);
+                dbConnection.Open();
+                var result = await dbConnection.ExecuteAsync(
+                    "",
+                    dynamicParameters,
+                    commandType: CommandType.StoredProcedure
+                    );
+                data.ReturnValue = dynamicParameters.Get<int>("@ReturnValue");
+                dbConnection.Close();
             }
             return data;
         }

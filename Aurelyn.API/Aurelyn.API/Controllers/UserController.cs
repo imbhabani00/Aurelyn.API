@@ -2,8 +2,10 @@
 using Aurelyn.Application.Dtos.Request.User;
 using Aurelyn.Application.Dtos.Response;
 using Aurelyn.Application.Services;
+using Aurelyn.Domain.Common;
 using Aurelyn.Domain.Models.AuditLog;
 using Aurelyn.Domain.Models.Authuntication;
+using Aurelyn.Domain.Models.RolesPermissions;
 using Aurelyn.Domain.Models.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -278,7 +280,7 @@ namespace Aurelyn.API.Controllers
             {
                 var userId = CurrentUserId ?? 0;
                 var tenantId = CurrentTenantId ?? 0;
-               
+
                 var permissions = await _userService.PermissionsGetByUserAsync(userId, tenantId);
                 apiResponse = CreateSuccessApiResponse(permissions);
                 return new ObjectResult(apiResponse);
@@ -289,6 +291,101 @@ namespace Aurelyn.API.Controllers
                 _logger.LogError(ex, "GetUserPermissions: Error occurred while fetching user permissions");
                 return new ObjectResult(apiResponse);
             }
+        }
+        #endregion
+
+        #region InviteUser
+        [HttpPost]
+        [Route("invite")]
+        [Authorize]
+        public async Task<IActionResult> InviteUser(InviteRequest inviteRequest)
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var result = await _userService.InviteAsync(inviteRequest);
+                apiResponse = result.ReturnValue == 0
+                    ? CreateSuccessApiResponse(result, HttpStatusCode.OK, "User invited successfully.")
+                    : CreateFailedApiResponse("", HttpStatusCode.BadRequest, "Failed to invite user.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "InviteUser error");
+                apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError,
+                                                      "An error occurred while processing your request");
+            }
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region List
+        [HttpGet]
+        [Route("list")]
+        [Authorize]
+        public async Task<IActionResult> List([FromQuery] UserSortWithPageParameters parameters)
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+                var users = await _userService.ListAsync(parameters, userId, tenantId);
+                apiResponse = CreateSuccessApiResponse(users);
+                return new ObjectResult(apiResponse);
+            }
+            catch (Exception ex)
+            {
+                apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError, "An error occurred while processing your request");
+                _logger.LogError(ex, "List: Error occurred while fetching user list");
+                return new ObjectResult(apiResponse);
+            }
+        }
+        #endregion
+
+        #region Delete
+        [HttpDelete]
+        [Route("delete")]
+        [Authorize]
+        public async Task<IActionResult> Delete()
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+                var response = await _userService.DeleteAsync(userId, tenantId);
+                apiResponse = response is not null ? CreateSuccessApiResponse(response, HttpStatusCode.OK, "") : CreateFailedApiResponse("", HttpStatusCode.NotFound, "");
+            }
+            catch (Exception ex)
+            {
+                apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError, "An error occurred while processing your request");
+                _logger.LogError(ex, "Delete: Error occurred while deleting user");
+            }
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region ActiveInactive
+        [HttpPost]
+        [Route("active-inactive")]
+        [Authorize]
+        public async Task<IActionResult> ActiveInactive(bool isActive)
+        {
+            var apiResponse = new ApiResponse();
+            try
+            {
+                var tenantId = CurrentTenantId ?? 0;
+                var userId = CurrentUserId ?? 0;
+                var ipAddress = GetIpAddress();
+                var response = await _userService.ActiveInactiveAsync(isActive);
+                apiResponse = response is not null ? CreateSuccessApiResponse(response, HttpStatusCode.OK, "") : CreateFailedApiResponse("", HttpStatusCode.NotFound, "");
+            }
+            catch (Exception ex)
+            {
+                apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError, "An error occurred while processing your request");
+                _logger.LogError(ex, "ActiveInactive: Error occurred while updating user status");
+            }
+            return new ObjectResult(apiResponse);
         }
         #endregion
     }
