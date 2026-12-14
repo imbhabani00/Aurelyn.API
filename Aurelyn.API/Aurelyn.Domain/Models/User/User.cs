@@ -109,11 +109,35 @@
     {
         public string PermissionCode { get; set; }
         public string ModuleCode { get; set; }
-        
+
     }
     public class UserPermisisonsList
     {
         public List<UserPermisisons> UserPermisisons { get; set; }
+        public int TotalCount { get; set; }
+    }
+    #endregion
+
+    #region UserView
+    public class UserView
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; }
+        public string Email { get; set; }
+        public string RoleName { get; set; }
+        public bool IsActive { get; set; }
+        public string Address { get; set; }
+        public DateTime? LockedUntil { get; set; }
+        public string CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public string ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+        public string Initials { get; set; }
+    }
+
+    public class UserViewList
+    {
+        public List<UserView> Users { get; set; }
         public int TotalCount { get; set; }
     }
     #endregion

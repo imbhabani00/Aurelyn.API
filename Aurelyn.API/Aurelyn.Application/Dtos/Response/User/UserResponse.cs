@@ -61,4 +61,28 @@
         public int TotalCount { get; set; }
     }
     #endregion
+
+    #region UserViewResponse
+    public class UserViewResponse
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; }
+        public string Email { get; set; }
+        public string RoleName { get; set; }
+        public bool IsActive { get; set; }
+        public string Address { get; set; }
+        public DateTime? LockedUntil { get; set; }
+        public string CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public string ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+        public string Initials { get; set; }
+    }
+
+    public class UserViewResponseList
+    {
+        public List<UserViewResponse> Users { get; set; }
+        public int TotalCount { get; set; }
+    }
+    #endregion
 }
