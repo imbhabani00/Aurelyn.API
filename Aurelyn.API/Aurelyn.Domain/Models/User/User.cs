@@ -71,6 +71,14 @@
     }
     #endregion
 
+    #region UserDetailsList
+    public class UserDetailsList
+    {
+        public List<UserDetails> Users { get; set; }
+        public int TotalCount { get; set; }
+    }
+    #endregion
+
     #region UserProfileUpdateRequest
     public class UserProfileUpdateRequest
     {
@@ -93,6 +101,20 @@
     {
         public string? ProfilePictureKey { get; set; }
         public int ModifiedBy { get; set; }
+    }
+    #endregion
+
+    #region UserPermisisons
+    public class UserPermisisons
+    {
+        public string PermissionCode { get; set; }
+        public string ModuleCode { get; set; }
+        
+    }
+    public class UserPermisisonsList
+    {
+        public List<UserPermisisons> UserPermisisons { get; set; }
+        public int TotalCount { get; set; }
     }
     #endregion
 }

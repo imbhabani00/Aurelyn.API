@@ -1,9 +1,11 @@
-﻿using Aurelyn.Application.Dtos.Response;
+﻿using Aurelyn.Application.Dtos.Request.User;
+using Aurelyn.Application.Dtos.Response;
 using Aurelyn.Application.Dtos.Response.Login;
 using Aurelyn.Application.Dtos.Response.OtpResponse;
 using Aurelyn.Application.Dtos.Response.Session;
 using Aurelyn.Application.Dtos.Response.User;
 using Aurelyn.Application.Repositories;
+using Aurelyn.Domain.Common;
 using Aurelyn.Domain.Models;
 using Aurelyn.Domain.Models.AuditLog;
 using Aurelyn.Domain.Models.Authuntication;
@@ -46,6 +48,11 @@ namespace Aurelyn.Application.Services
         Task<bool> IsSameAsCurrentPasswordAsync(int userId, int tenantId, string password);
         Task<GenericSaveResponse> UpdateProfileAsync(UserProfileUpdateRequest model, int userId, int tenantId);
         Task<ProfilePictureResponse> UpdateProfilePictureAsync(int userId, int tenantId, string ipAddress, IFormFile? file);
+        Task<UserPermisisonsResponseList> PermissionsGetByUserAsync(int userId, int tenantId);
+        Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest);
+        Task<UserDetailsResponseList> ListAsync(UserSortWithPageParameters parameters , int userId , int tenantId);
+        Task<GenericSaveResponse> DeleteAsync(int userId, int tenantId);
+        Task<GenericSaveResponse> ActiveInactiveAsync(bool isActive);
     }
     #endregion
 
@@ -403,6 +410,51 @@ namespace Aurelyn.Application.Services
         {
             try { await _r2StorageService.DeleteAsync(key); }
             catch (Exception ex) { _logger.LogWarning(ex, "R2 delete failed for {Key}", key); }
+        }
+        #endregion
+
+        #region PermissionsGetByUserAsync
+        public async Task<UserPermisisonsResponseList> PermissionsGetByUserAsync(int userId, int tenantId)
+        {
+            var permissions = await _userRepository.GetPermissionsByUser(userId, tenantId);
+            var response = _mapper.Map<UserPermisisonsList, UserPermisisonsResponseList>(permissions);
+            return response;
+        }
+        #endregion
+
+        #region InviteAsync
+        public async Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest)
+        {
+            var request = await _userRepository.Invite(inviteRequest);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
+        }
+        #endregion
+
+        #region ListAsync
+        public async Task<UserDetailsResponseList> ListAsync(UserSortWithPageParameters parameters, int userId, int tenantId)
+        {
+            var request = await _userRepository.List(parameters ,userId, tenantId);
+            var response = _mapper.Map<UserDetailsList, UserDetailsResponseList>(request);
+            return response;
+        }
+        #endregion
+
+        #region DeleteAsync
+        public async Task<GenericSaveResponse> DeleteAsync(int userId, int tenantId)
+        {
+            var request = await _userRepository.Delete(userId, tenantId);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
+        }
+        #endregion
+
+        #region ActiveInactiveAsync
+        public async Task<GenericSaveResponse> ActiveInactiveAsync(bool isActive)
+        {
+            var request = await _userRepository.ActiveInactive(isActive);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
         }
         #endregion
     }
