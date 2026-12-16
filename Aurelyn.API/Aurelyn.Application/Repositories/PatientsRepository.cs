@@ -16,6 +16,8 @@ namespace Aurelyn.Application.Repositories
         {
         }
         #endregion
+
+        #region List
         public async Task<PatientsList> List(PatientSortWithPageParameters patientSortWithPageParameters, int userId, int tenantId)
         {
             var data = new PatientsList();
@@ -36,5 +38,6 @@ namespace Aurelyn.Application.Repositories
                 return data;
             }
         }
+        #endregion
     }
 }
