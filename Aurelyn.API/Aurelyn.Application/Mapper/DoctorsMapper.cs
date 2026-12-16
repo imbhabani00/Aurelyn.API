@@ -1,6 +1,15 @@
-﻿namespace Aurelyn.Application.Mapper
+﻿using Aurelyn.Application.Dtos.Response.Doctors;
+using Aurelyn.Domain.Models.Doctors;
+using AutoMapper;
+
+namespace Aurelyn.Application.Mapper
 {
-    internal class DoctorsMapper
+    public class DoctorsMapper : Profile
     {
+        public DoctorsMapper()
+        {
+            CreateMap<Doctors, DoctorsResponse>();
+            CreateMap<DoctorsList, DoctorsResponseList>();
+        }
     }
 }
