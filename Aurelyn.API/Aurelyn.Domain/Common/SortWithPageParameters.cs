@@ -25,4 +25,25 @@
         public int? RoleId { get; set; }
     }
     #endregion
+
+    #region PatientSortWithPageParameters
+    public class PatientSortWithPageParameters : SortWithPageParameters
+    {
+        public bool? IsActive { get; set; }
+    }
+    #endregion
+
+    #region AppointmentSortWithPageParameters   
+    public class AppointmentSortWithPageParameters : SortWithPageParameters
+    {
+        public bool? IsActive { get; set; }
+    }
+    #endregion
+
+    #region DoctorSortWithPageParameters   
+    public class DoctorSortWithPageParameters : SortWithPageParameters
+    {
+        public bool? IsActive { get; set; }
+    }
+    #endregion
 }

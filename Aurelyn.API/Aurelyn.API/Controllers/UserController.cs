@@ -330,14 +330,13 @@ namespace Aurelyn.API.Controllers
                 var tenantId = CurrentTenantId ?? 0;
                 var users = await _userService.ListAsync(parameters, userId, tenantId);
                 apiResponse = CreateSuccessApiResponse(users);
-                return new ObjectResult(apiResponse);
             }
             catch (Exception ex)
             {
                 apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError, "An error occurred while processing your request");
                 _logger.LogError(ex, "List: Error occurred while fetching user list");
-                return new ObjectResult(apiResponse);
             }
+            return new ObjectResult(apiResponse);
         }
         #endregion
 
