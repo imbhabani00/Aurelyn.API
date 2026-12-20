@@ -1,5 +1,4 @@
 ﻿using Aurelyn.Application.Dtos.Response.Patients;
-using Aurelyn.Application.Dtos.Response.User;
 using Aurelyn.Application.Repositories;
 using Aurelyn.Domain.Common;
 using Aurelyn.Domain.Models.Patients;
