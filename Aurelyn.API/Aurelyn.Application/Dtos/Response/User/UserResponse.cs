@@ -32,6 +32,8 @@
         public string AddressLine1 { get; set; }
         public string ProfilePictureKey { get; set; }
         public string? ProfilePictureUrl { get; set; }
+        public string ProfileVerificationStatus { get; set; }
+        public string? ProfileRejectionReason { get; set; }
     }
 
     public class AuthenticateResultResponse

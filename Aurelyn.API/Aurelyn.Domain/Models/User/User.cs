@@ -31,6 +31,8 @@
         public string? AddressLine2 { get; set; }
         public string AddressLine1 { get; set; }
         public string ProfilePictureKey { get; set; }
+        public string ProfileVerificationStatus { get; set; }
+        public string? ProfileRejectionReason { get; set; }
 
     }
     #endregion
@@ -40,6 +42,18 @@
     {
         public int ReturnValue { get; set; }
         public User? AuthunticateUser { get; set; }
+    }
+    #endregion
+
+    #region ProfileCompletionResult
+    public class ProfileCompletionResult
+    {
+        public int ReturnValue { get; set; }
+        public int UserId { get; set; }
+        public int TenantId { get; set; }
+        public string RoleCode { get; set; }
+        public bool IsProfileComplete { get; set; }
+        public int CompletionPercentage { get; set; }
     }
     #endregion
 
@@ -141,4 +155,23 @@
         public int TotalCount { get; set; }
     }
     #endregion
+
+    #region InvitationDetailsResult
+    public class InvitationDetailsResult
+    {
+        public int ReturnValue { get; set; }
+        public bool IsValid { get; set; }
+        public long InvitationId { get; set; }
+        public int UserId { get; set; }
+        public int TenantId { get; set; }
+        public string Email { get; set; }
+        public string FirstName { get; set; }
+        public string? MiddleName { get; set; }
+        public string? LastName { get; set; }
+        public int RoleId { get; set; }
+        public string RoleCode { get; set; }
+        public DateTime ExpiresAt { get; set; }
+        public string Message { get; set; }
+    #endregion
+    }
 }

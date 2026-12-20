@@ -32,7 +32,7 @@ namespace Aurelyn.API.Controllers
         [HttpGet]
         [Route("list")]
         [Authorize]
-        public async Task<IActionResult> List([FromQuery] PatientSortWithPageParameters parameters)
+        public async Task<IActionResult> List([FromQuery] AppointmentSortWithPageParameters parameters)
         {
             var apiResponse = new ApiResponse();
             try
