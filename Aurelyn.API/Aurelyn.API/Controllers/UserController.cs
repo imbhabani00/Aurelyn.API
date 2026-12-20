@@ -297,22 +297,350 @@ namespace Aurelyn.API.Controllers
         [HttpPost]
         [Route("invite")]
         [Authorize]
-        public async Task<IActionResult> InviteUser(InviteRequest inviteRequest)
+        public async Task<IActionResult> InviteUser([FromBody] InviteRequest inviteRequest)
         {
             var apiResponse = new ApiResponse();
+
             try
             {
-                var result = await _userService.InviteAsync(inviteRequest);
-                apiResponse = result.ReturnValue == 0
-                    ? CreateSuccessApiResponse(result, HttpStatusCode.OK, "User invited successfully.")
-                    : CreateFailedApiResponse("", HttpStatusCode.BadRequest, "Failed to invite user.");
+                if (inviteRequest == null)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Invalid invitation request.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+
+                if (userId <= 0 || tenantId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.Unauthorized,
+                        "Invalid access token.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.InviteAsync(
+                    inviteRequest,
+                    userId,
+                    tenantId);
+
+                if (result.ReturnValue == 0)
+                {
+                    apiResponse = CreateSuccessApiResponse(
+                        result,
+                        HttpStatusCode.OK,
+                        "User invited successfully.");
+                }
+                else
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Failed to invite user. Please check the invitation details.");
+                }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "InviteUser error");
-                apiResponse = CreateFailedApiResponse("", HttpStatusCode.InternalServerError,
-                                                      "An error occurred while processing your request");
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while processing your request.");
             }
+
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region GetInvitationDetails
+        [HttpGet]
+        [Route("invitation-details")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetInvitationDetails(
+            [FromQuery] string token,
+            [FromQuery] int tenantId)
+        {
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(token) || tenantId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Invalid invitation link.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.GetInvitationDetails(
+                    token,
+                    tenantId);
+
+                apiResponse = result.ReturnValue == 0
+                    ? CreateSuccessApiResponse(
+                        result,
+                        HttpStatusCode.OK,
+                        "Invitation details retrieved successfully.")
+                    : CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Invitation is invalid or expired.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "GetInvitationDetails error");
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while processing your request.");
+            }
+
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region CompleteInvitation
+        [HttpPost]
+        [Route("complete-invitation")]
+        [AllowAnonymous]
+        public async Task<IActionResult> CompleteInvitation(
+            [FromBody] CompleteInvitationRequest request)
+        {
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(request.Token) ||
+                    request.TenantId <= 0 ||
+                    string.IsNullOrWhiteSpace(request.Password))
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Invalid invitation details.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.CompleteInvitation(request);
+
+                apiResponse = result.ReturnValue == 0
+                    ? CreateSuccessApiResponse(
+                        result,
+                        HttpStatusCode.OK,
+                        "Invitation accepted successfully. Your account is now active.")
+                    : CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Unable to complete invitation. The link may be invalid or expired.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "CompleteInvitation error");
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while processing your request.");
+            }
+
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region GetProfileCompletion
+        [HttpGet]
+        [Route("profile-completion")]
+        [Authorize]
+        public async Task<IActionResult> GetProfileCompletion()
+        {
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+
+                if (userId <= 0 || tenantId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.Unauthorized,
+                        "Invalid access token.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.GetProfileCompletion(
+                    userId,
+                    tenantId);
+
+                apiResponse = result.ReturnValue == 0
+                    ? CreateSuccessApiResponse(
+                        result,
+                        HttpStatusCode.OK,
+                        "Profile completion retrieved successfully.")
+                    : CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Unable to retrieve profile completion.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "GetProfileCompletion error");
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while processing your request.");
+            }
+
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region ApproveProfile
+        [HttpPost]
+        [Route("approve-profile")]
+        [Authorize]
+        public async Task<IActionResult> ApproveProfile(
+            [FromBody] ProfileApprovalRequest request)
+        {
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                if (request == null || request.UserId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Invalid user details.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+
+                if (userId <= 0 || tenantId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.Unauthorized,
+                        "Invalid access token.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.ApproveProfileAsync(
+                    request.UserId,
+                    userId,
+                    tenantId);
+
+                apiResponse = result.ReturnValue == 0
+                    ? CreateSuccessApiResponse(
+                        result,
+                        HttpStatusCode.OK,
+                        "Profile approved successfully.")
+                    : CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Unable to approve profile.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "ApproveProfile error. UserId: {UserId}",
+                    request?.UserId);
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while processing your request.");
+            }
+
+            return new ObjectResult(apiResponse);
+        }
+        #endregion
+
+        #region RejectProfile
+        [HttpPost]
+        [Route("reject-profile")]
+        [Authorize]
+        public async Task<IActionResult> RejectProfile(
+            [FromBody] ProfileRejectionRequest request)
+        {
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                if (request == null ||
+                    request.UserId <= 0 ||
+                    string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "User ID and rejection reason are required.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var userId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+
+                if (userId <= 0 || tenantId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.Unauthorized,
+                        "Invalid access token.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.RejectProfileAsync(
+                    request.UserId,
+                    request.Reason,
+                    userId,
+                    tenantId);
+
+                apiResponse = result.ReturnValue == 0
+                    ? CreateSuccessApiResponse(
+                        result,
+                        HttpStatusCode.OK,
+                        "Profile rejected successfully.")
+                    : CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Unable to reject profile.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "RejectProfile error. UserId: {UserId}",
+                    request?.UserId);
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while processing your request.");
+            }
+
             return new ObjectResult(apiResponse);
         }
         #endregion
