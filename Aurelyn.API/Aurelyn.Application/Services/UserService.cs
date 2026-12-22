@@ -53,6 +53,7 @@ namespace Aurelyn.Application.Services
         Task<InvitationDetailsResult> GetInvitationDetails(string token, int tenantId);
         Task<GenericSaveResponse> CompleteInvitation(CompleteInvitationRequest request);
         Task<ProfileCompletionResult> GetProfileCompletion(int userId, int tenantId); Task<UserViewResponseList> ListAsync(UserSortWithPageParameters parameters, int userId, int tenantId);
+        Task<UserVerificationResponse> GetUserProfilePreviewAsync(int userId, int tenantId);
         Task<GenericSaveResponse> DeleteAsync(int userId, int tenantId);
         Task<GenericSaveResponse> ActiveInactiveAsync(bool isActive);
         Task<GenericSaveResponse> ApproveProfileAsync( int targetUserId,int approvedBy,int tenantId);
@@ -467,6 +468,17 @@ namespace Aurelyn.Application.Services
         public async Task<ProfileCompletionResult> GetProfileCompletion(int userId,int tenantId)
         {
             var response = await _userRepository.GetProfileCompletion(userId,tenantId);
+            return response;
+        }
+        #endregion
+
+
+        #region GetUserProfilePreviewAsync
+
+        public async Task<UserVerificationResponse> GetUserProfilePreviewAsync(int userId,int tenantId)
+        {
+            var request =  await _userRepository.GetUserProfilePreview(userId,tenantId);
+            var response = _mapper.Map<UserVerification,UserVerificationResponse>(request);
             return response;
         }
         #endregion

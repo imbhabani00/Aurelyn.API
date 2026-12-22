@@ -1,4 +1,5 @@
-﻿using Aurelyn.Application.Dtos.Response;
+﻿using Aurelyn.Application.Dtos.Request.User;
+using Aurelyn.Application.Dtos.Response;
 using Aurelyn.Application.Dtos.Response.Login;
 using Aurelyn.Application.Dtos.Response.OtpResponse;
 using Aurelyn.Application.Dtos.Response.Session;
@@ -29,6 +30,7 @@ namespace Aurelyn.Application.Mapper
             CreateMap<UserPermisisonsList, UserPermisisonsResponseList>();
             CreateMap<UserView, UserViewResponse>();
             CreateMap<UserViewList, UserViewResponseList>();
+            CreateMap<UserVerification, UserVerificationResponse>();
         }
     }
 }
