@@ -1,4 +1,5 @@
 ﻿using Aurelyn.Application.Dtos.Request.User;
+using Aurelyn.Application.Dtos.Response;
 using Aurelyn.Domain.Common;
 using Aurelyn.Domain.Models;
 using Aurelyn.Domain.Models.AuditLog;
@@ -9,6 +10,8 @@ using Aurelyn.Domain.Session;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System.Data;
+using System.Net;
+using System.Runtime.InteropServices;
 
 namespace Aurelyn.Application.Repositories
 {
@@ -38,15 +41,16 @@ namespace Aurelyn.Application.Repositories
         Task<SaveResponse> UpdateProfile(UserProfileUpdateRequest model, int userId, int tenantId);
         Task<ProfilePicDbResult> UpdateProfilePicture(int userId, int tenantId, string ipAddress, string? newKey);
         Task<UserPermisisonsList> GetPermissionsByUser(int userId, int tenantId);
-        Task<SaveResponse> Invite(InviteRequest inviteRequest ,int invitedBy,int tenantId,string invitationTokenHash,DateTime expiresAt);
-        Task<InvitationDetailsResult> GetInvitationDetails(string invitationTokenHash,int tenantId);
-        Task<SaveResponse> CompleteInvitation(int tenantId,string invitationTokenHash,string passwordHash);
-        Task<ProfileCompletionResult> GetProfileCompletion(int userId,int tenantId);
+        Task<SaveResponse> Invite(InviteRequest inviteRequest, int invitedBy, int tenantId, string invitationTokenHash, DateTime expiresAt);
+        Task<InvitationDetailsResult> GetInvitationDetails(string invitationTokenHash, int tenantId);
+        Task<SaveResponse> CompleteInvitation(int tenantId, string invitationTokenHash, string passwordHash);
+        Task<ProfileCompletionResult> GetProfileCompletion(int userId, int tenantId);
         Task<SaveResponse> ApproveProfile(int userId, int approvedBy, int tenantId);
         Task<SaveResponse> RejectProfile(int userId, string reason, int rejectedBy, int tenantId);
         Task<UserViewList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId);
         Task<SaveResponse> Delete(int userId, int tenantId);
         Task<SaveResponse> ActiveInactive(bool isActive);
+        Task<UserVerification> GetUserProfilePreview(int userId, int tenantId);
     }
     #endregion
 
@@ -608,7 +612,7 @@ namespace Aurelyn.Application.Repositories
         #endregion
 
         #region Invite
-        public async Task<SaveResponse> Invite(InviteRequest inviteRequest,int invitedBy,int tenantId,string invitationTokenHash,DateTime expiresAt)
+        public async Task<SaveResponse> Invite(InviteRequest inviteRequest, int invitedBy, int tenantId, string invitationTokenHash, DateTime expiresAt)
         {
             var data = new SaveResponse();
 
@@ -626,13 +630,13 @@ namespace Aurelyn.Application.Repositories
                 parameters.Add("@InvitationTokenHash", invitationTokenHash);
                 parameters.Add("@ExpiresAt", expiresAt, DbType.DateTime2);
 
-                parameters.Add("@ReturnValue",dbType: DbType.Int32,direction: ParameterDirection.ReturnValue);
+                parameters.Add("@ReturnValue", dbType: DbType.Int32, direction: ParameterDirection.ReturnValue);
 
                 parameters.Add("@NewId", dbType: DbType.Int32, direction: ParameterDirection.Output);
 
                 dbConnection.Open();
 
-                await dbConnection.ExecuteAsync("[dbo].[Users_Invite]",parameters,commandType: CommandType.StoredProcedure);
+                await dbConnection.ExecuteAsync("[dbo].[Users_Invite]", parameters, commandType: CommandType.StoredProcedure);
 
                 data.ReturnValue = parameters.Get<int>("@ReturnValue");
 
@@ -647,7 +651,7 @@ namespace Aurelyn.Application.Repositories
         #endregion
 
         #region GetInvitationDetails
-        public async Task<InvitationDetailsResult> GetInvitationDetails(string invitationTokenHash,int tenantId)
+        public async Task<InvitationDetailsResult> GetInvitationDetails(string invitationTokenHash, int tenantId)
         {
             var data = new InvitationDetailsResult();
 
@@ -680,7 +684,7 @@ namespace Aurelyn.Application.Repositories
         #endregion
 
         #region CompleteInvitation
-        public async Task<SaveResponse> CompleteInvitation(int tenantId,string invitationTokenHash,string passwordHash)
+        public async Task<SaveResponse> CompleteInvitation(int tenantId, string invitationTokenHash, string passwordHash)
         {
             var data = new SaveResponse();
 
@@ -708,7 +712,7 @@ namespace Aurelyn.Application.Repositories
         #endregion
 
         #region GetProfileCompletion
-        public async Task<ProfileCompletionResult> GetProfileCompletion(int userId,int tenantId)
+        public async Task<ProfileCompletionResult> GetProfileCompletion(int userId, int tenantId)
         {
             var data = new ProfileCompletionResult();
 
@@ -740,8 +744,30 @@ namespace Aurelyn.Application.Repositories
         }
         #endregion
 
+        #region GetUserProfilePreview
+        public async Task<UserVerification> GetUserProfilePreview(int userId, int tenantId)
+        {
+            using (var connection = CreateConnection())
+            {
+                var parameters = new DynamicParameters();
+
+                parameters.Add("@UserId", userId);
+                parameters.Add("@TenantId", tenantId);
+
+                var result = await connection.QueryFirstOrDefaultAsync<UserVerification>(
+                    "[dbo].[Users_GetProfilePreview]",
+                    parameters,
+                    commandType: CommandType.StoredProcedure
+                );
+
+                return result;
+            }
+        }
+
+        #endregion
+
         #region ApproveProfile
-        public async Task<SaveResponse> ApproveProfile(int userId,int approvedBy,int tenantId)
+        public async Task<SaveResponse> ApproveProfile(int userId, int approvedBy, int tenantId)
         {
             var data = new SaveResponse();
 
@@ -773,7 +799,7 @@ namespace Aurelyn.Application.Repositories
         #endregion
 
         #region RejectProfile
-        public async Task<SaveResponse> RejectProfile(int userId,string reason,int rejectedBy,int tenantId)
+        public async Task<SaveResponse> RejectProfile(int userId, string reason, int rejectedBy, int tenantId)
         {
             var data = new SaveResponse();
 
@@ -805,7 +831,6 @@ namespace Aurelyn.Application.Repositories
         }
         #endregion
 
-
         #region List
         public async Task<UserViewList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId)
         {
@@ -815,13 +840,13 @@ namespace Aurelyn.Application.Repositories
                 var parameters = new DynamicParameters();
                 parameters.Add("@ActingUserId", userId);
                 parameters.Add("@TenantId", tenantId);
-                parameters.Add("@IsActive" , userSortWithPageParameters.IsActive);
-                parameters.Add("@RoleId" , userSortWithPageParameters.RoleId);
-                parameters.Add("@Search" , userSortWithPageParameters.SearchString);
-                parameters.Add("@PageNumber" , userSortWithPageParameters.PageNumber);
-                parameters.Add("@PageSize" , userSortWithPageParameters.PageSize);
-                parameters.Add("@SortParameter" , userSortWithPageParameters.SortParameter);
-                parameters.Add("@SortDirection" , userSortWithPageParameters.SortDirection);
+                parameters.Add("@IsActive", userSortWithPageParameters.IsActive);
+                parameters.Add("@RoleId", userSortWithPageParameters.RoleId);
+                parameters.Add("@Search", userSortWithPageParameters.SearchString);
+                parameters.Add("@PageNumber", userSortWithPageParameters.PageNumber);
+                parameters.Add("@PageSize", userSortWithPageParameters.PageSize);
+                parameters.Add("@SortParameter", userSortWithPageParameters.SortParameter);
+                parameters.Add("@SortDirection", userSortWithPageParameters.SortDirection);
 
                 dbConnection.Open();
                 var result = await dbConnection.QueryMultipleAsync("[dbo].[Users_GetList]", parameters, commandType: CommandType.StoredProcedure);

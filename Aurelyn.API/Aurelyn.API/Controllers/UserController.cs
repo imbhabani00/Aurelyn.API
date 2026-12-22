@@ -510,6 +510,71 @@ namespace Aurelyn.API.Controllers
         }
         #endregion
 
+        #region PreviewProfile
+        [HttpGet]
+        [Route("preview-profile")]
+        [Authorize]
+        public async Task<IActionResult> PreviewProfile([FromQuery] int userId)
+        {
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                var actingUserId = CurrentUserId ?? 0;
+                var tenantId = CurrentTenantId ?? 0;
+
+                if (actingUserId <= 0 || tenantId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.Unauthorized,
+                        "Invalid access token.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                if (userId <= 0)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.BadRequest,
+                        "Invalid user ID.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                var result = await _userService.GetUserProfilePreviewAsync(userId,tenantId);
+
+                if (result == null)
+                {
+                    apiResponse = CreateFailedApiResponse(
+                        "",
+                        HttpStatusCode.NotFound,
+                        "User profile not found.");
+
+                    return new ObjectResult(apiResponse);
+                }
+
+                apiResponse = CreateSuccessApiResponse(
+                    result,
+                    HttpStatusCode.OK,
+                    "User profile retrieved successfully.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "PreviewProfile error");
+
+                apiResponse = CreateFailedApiResponse(
+                    "",
+                    HttpStatusCode.InternalServerError,
+                    "An error occurred while retrieving the user profile.");
+            }
+
+            return new ObjectResult(apiResponse);
+        }
+
+        #endregion
+
         #region ApproveProfile
         [HttpPost]
         [Route("approve-profile")]
