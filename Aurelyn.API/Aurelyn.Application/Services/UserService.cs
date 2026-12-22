@@ -49,10 +49,15 @@ namespace Aurelyn.Application.Services
         Task<GenericSaveResponse> UpdateProfileAsync(UserProfileUpdateRequest model, int userId, int tenantId);
         Task<ProfilePictureResponse> UpdateProfilePictureAsync(int userId, int tenantId, string ipAddress, IFormFile? file);
         Task<UserPermisisonsResponseList> PermissionsGetByUserAsync(int userId, int tenantId);
-        Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest);
-        Task<UserViewResponseList> ListAsync(UserSortWithPageParameters parameters , int userId , int tenantId);
+        Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest, int invitedBy, int tenantId);
+        Task<InvitationDetailsResult> GetInvitationDetails(string token, int tenantId);
+        Task<GenericSaveResponse> CompleteInvitation(CompleteInvitationRequest request);
+        Task<ProfileCompletionResult> GetProfileCompletion(int userId, int tenantId); Task<UserViewResponseList> ListAsync(UserSortWithPageParameters parameters, int userId, int tenantId);
+        Task<UserVerificationResponse> GetUserProfilePreviewAsync(int userId, int tenantId);
         Task<GenericSaveResponse> DeleteAsync(int userId, int tenantId);
         Task<GenericSaveResponse> ActiveInactiveAsync(bool isActive);
+        Task<GenericSaveResponse> ApproveProfileAsync( int targetUserId,int approvedBy,int tenantId);
+        Task<GenericSaveResponse> RejectProfileAsync(int targetUserId,string reason,int rejectedBy,int tenantId);
     }
     #endregion
 
@@ -67,6 +72,7 @@ namespace Aurelyn.Application.Services
         private const int MaxPasswordLength = 72;
         private readonly ILogger<UserService> _logger;
         private readonly IR2StorageService _r2StorageService;
+        private readonly ITokenService _tokenService;
         #endregion
 
         #region Constructor
@@ -74,13 +80,15 @@ namespace Aurelyn.Application.Services
             IUserRepository userRepository,
             IConfiguration config,
             ILogger<UserService> logger,
-            IR2StorageService r2StorageService)
+            IR2StorageService r2StorageService,
+            ITokenService tokenService)
         {
             _mapper = mapper;
             _userRepository = userRepository;
             _config = config;
             _logger = logger;
             _r2StorageService = r2StorageService;
+            _tokenService = tokenService;
         }
         #endregion
 
@@ -423,10 +431,83 @@ namespace Aurelyn.Application.Services
         #endregion
 
         #region InviteAsync
-        public async Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest)
+        public async Task<GenericSaveResponse> InviteAsync(InviteRequest inviteRequest,int invitedBy,int tenantId)
         {
-            var request = await _userRepository.Invite(inviteRequest);
+            var invitationToken = _tokenService.GenerateRefreshToken();
+            var invitationTokenHash = _tokenService.HashToken(invitationToken);
+            var expiryHours = int.TryParse(_config["InvitationSettings:ExpiryHours"],out var configuredHours)? configuredHours: 24;
+            var expiresAt = DateTime.UtcNow.AddHours(expiryHours);
+            var request = await _userRepository.Invite(inviteRequest,invitedBy,tenantId,invitationTokenHash,expiresAt);
             var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+            return response;
+        }
+        #endregion
+
+        #region GetInvitationDetails
+        public async Task<InvitationDetailsResult> GetInvitationDetails(string token,int tenantId)
+        {
+            var invitationTokenHash = _tokenService.HashToken(token);
+            var response = await _userRepository.GetInvitationDetails(invitationTokenHash,tenantId);
+            return response;
+        }
+        #endregion
+
+        #region CompleteInvitation
+        public async Task<GenericSaveResponse> CompleteInvitation(
+            CompleteInvitationRequest request)
+        {
+            var invitationTokenHash = _tokenService.HashToken(request.Token);
+            var passwordHash = HashPassword(request.Password);
+            var result = await _userRepository.CompleteInvitation(request.TenantId,invitationTokenHash,passwordHash);
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(result);
+            return response;
+        }
+        #endregion
+
+        #region GetProfileCompletion
+        public async Task<ProfileCompletionResult> GetProfileCompletion(int userId,int tenantId)
+        {
+            var response = await _userRepository.GetProfileCompletion(userId,tenantId);
+            return response;
+        }
+        #endregion
+
+
+        #region GetUserProfilePreviewAsync
+
+        public async Task<UserVerificationResponse> GetUserProfilePreviewAsync(int userId,int tenantId)
+        {
+            var request =  await _userRepository.GetUserProfilePreview(userId,tenantId);
+            var response = _mapper.Map<UserVerification,UserVerificationResponse>(request);
+            return response;
+        }
+        #endregion
+
+        #region ApproveProfileAsync
+        public async Task<GenericSaveResponse> ApproveProfileAsync(int userId, int approvedBy,int tenantId)
+        {
+            var request = await _userRepository.ApproveProfile(
+                userId,
+                approvedBy,
+                tenantId);
+
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+
+            return response;
+        }
+        #endregion
+
+        #region RejectProfileAsync
+        public async Task<GenericSaveResponse> RejectProfileAsync(int userId,string reason,int rejectedBy,int tenantId)
+        {
+            var request = await _userRepository.RejectProfile(
+                userId,
+                reason,
+                rejectedBy,
+                tenantId);
+
+            var response = _mapper.Map<SaveResponse, GenericSaveResponse>(request);
+
             return response;
         }
         #endregion
@@ -434,7 +515,7 @@ namespace Aurelyn.Application.Services
         #region ListAsync
         public async Task<UserViewResponseList> ListAsync(UserSortWithPageParameters parameters, int userId, int tenantId)
         {
-            var request = await _userRepository.List(parameters ,userId, tenantId);
+            var request = await _userRepository.List(parameters, userId, tenantId);
             var response = _mapper.Map<UserViewList, UserViewResponseList>(request);
             return response;
         }
