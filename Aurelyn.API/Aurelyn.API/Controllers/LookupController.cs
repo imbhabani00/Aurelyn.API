@@ -176,7 +176,7 @@ namespace Aurelyn.API.Controllers
         [HttpGet]
         [Route("locations")]
         [Authorize]
-        public async Task<IActionResult> GetLocations(int districtId)
+        public async Task<IActionResult> GetLocations()
         {
             var apiResponse = new ApiResponse();
 
@@ -185,8 +185,7 @@ namespace Aurelyn.API.Controllers
                 var tenantId = CurrentTenantId ?? 0;
                 var userId = CurrentUserId ?? 0;
 
-                var response = await _lookupService.GetLocationsAsync(
-                    tenantId, userId, districtId);
+                var response = await _lookupService.GetLocationsAsync(userId, tenantId);
 
                 apiResponse = response != null &&
                               response.LookUps != null &&

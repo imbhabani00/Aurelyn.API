@@ -15,9 +15,7 @@ namespace Aurelyn.Application.Repositories
         Task<LookUpList> GetGenders(int tenantId, int userId);
         Task<LookUpList> GetMaritalStatus(int tenantId, int userId);
         Task<LookUpList> GetBloodGroups(int tenantId, int userId);
-        Task<LookUpList> GetStates(int userId, int tenantId, int stateId);
-        Task<LookUpList> GetDistricts(int userId, int tenantId);
-        Task<LookUpList> GetCities(int tenantId, int userId, int districtId);
+        Task<LookUpList> GetLocations(int userId, int tenantId);
     }
     #endregion
 
@@ -177,8 +175,8 @@ namespace Aurelyn.Application.Repositories
         }
         #endregion
 
-        #region GetStates
-        public async Task<LookUpList> GetStates(int userId, int tenantId , int stateId)
+        #region GetLocations
+        public async Task<LookUpList> GetLocations(int userId, int tenantId)
         {
             var data = new LookUpList();
             using (var dbConnection = CreateConnection())
@@ -186,10 +184,11 @@ namespace Aurelyn.Application.Repositories
                 var parameters = new DynamicParameters();
                 parameters.Add("@UserId", userId);
                 parameters.Add("@TenantId", tenantId);
-                parameters.Add("@StateId", stateId);
+                parameters.Add("@ReturnValue", dbType: DbType.Int32, direction: ParameterDirection.ReturnValue);
+
                 var result = await dbConnection.QueryMultipleAsync
                     (
-                    "[dbo].[Lookup_States]",
+                    "[dbo].[Lookup_Locations]",
                     parameters,
                     commandType: CommandType.StoredProcedure
                     );
@@ -200,59 +199,6 @@ namespace Aurelyn.Application.Repositories
                 }
             }
             return data;
-        }
-        #endregion
-
-        #region GetDistricts
-        public async Task<LookUpList> GetDistricts(int userId, int tenantId)
-        {
-            var data = new LookUpList();
-            using (var dbConnection = CreateConnection())
-            {
-                var parameters = new DynamicParameters();
-                parameters.Add("@UserId", userId);
-                parameters.Add("@TenantId", tenantId);
-                var result = await dbConnection.QueryMultipleAsync
-                    (
-                    "[dbo].[Lookup_Districts]",
-                    parameters,
-                    commandType: CommandType.StoredProcedure
-                    );
-                if (result is not null)
-                {
-                    data.LookUps = result.Read<LookUp>().ToList();
-                    data.ReturnValue = parameters.Get<int>("@ReturnValue");
-                }
-            }
-            return data;
-            
-        }
-        #endregion
-
-        #region GetCities
-        public async Task<LookUpList> GetCities(int userId, int tenantId, int districtId)
-        {
-            var data = new LookUpList();
-            using (var dbConnection = CreateConnection())
-            {
-                var parameters = new DynamicParameters();
-                parameters.Add("@UserId", userId);
-                parameters.Add("@TenantId", tenantId);
-                parameters.Add("@DistrictId", districtId);
-                var result = await dbConnection.QueryMultipleAsync
-                    (
-                    "[dbo].[Lookup_Cities]",
-                    parameters,
-                    commandType: CommandType.StoredProcedure
-                    );
-                if (result is not null)
-                {
-                    data.LookUps = result.Read<LookUp>().ToList();
-                    data.ReturnValue = parameters.Get<int>("@ReturnValue");
-                }
-            }
-            return data;
-            
         }
         #endregion
     }

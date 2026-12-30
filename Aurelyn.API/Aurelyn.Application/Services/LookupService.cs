@@ -15,7 +15,7 @@ namespace Aurelyn.Application.Services
         Task<LookUpResponseList> GetGendersAsync(int tenantId, int userId);
         Task<LookUpResponseList> GetMaritalStatusAsync(int tenantId, int userId);
         Task<LookUpResponseList> GetBloodGroupsAsync(int tenantId, int userId);
-        Task<LookUpResponseList> GetLocationsAsync(int tenantId, int userId, int districtId);
+        Task<LookUpResponseList> GetLocationsAsync(int userId, int tenantId);
     }
     #endregion
 
@@ -164,77 +164,23 @@ namespace Aurelyn.Application.Services
 
         #region GetLocationsAsync
 
-        public async Task<LookUpResponseList> GetLocationsAsync(
-            int tenantId, int userId , int districtId)
+        public async Task<LookUpResponseList> GetLocationsAsync(int userId, int tenantId)
         {
             var cacheKey = $"lookup:locations:{tenantId}";
-
-            if (_cache.TryGetValue(
-                cacheKey, out LookUpResponseList? cached)
-                && cached != null)
+            if (_cache.TryGetValue(cacheKey, out LookUpResponseList? cached) && cached != null)
             {
                 return cached;
             }
-
-            // Get States
-            var states = await _lookupRepository.GetStates(
-                userId, tenantId, 0);
-
-            // Get Districts
-            var districts = await _lookupRepository.GetDistricts(
-                userId, tenantId);
-
-            // Get Cities
-            var cities = await _lookupRepository.GetCities(
-                tenantId, userId , districtId);
-
-            // Combine all lookups into one collection
-            var response = new LookUpResponseList
+            var request = await _lookupRepository.GetLocations(userId, tenantId);
+            var response = _mapper.Map<LookUpList, LookUpResponseList>(request);
+            if (response != null)
             {
-                LookUps = new List<LookUpResponse>(),
-
-                ReturnValue = 1
-            };
-
-            // Attach States
-            response.LookUps.AddRange(
-                states.LookUps.Select(x => new LookUpResponse
+                _cache.Set(cacheKey, response, new MemoryCacheEntryOptions
                 {
-                    Id = x.Id,
-                    Name = x.Name,
-                    Code = "STATE",
-                    StateId = x.Id
-                }));
-
-            // Attach Districts
-            response.LookUps.AddRange(
-                districts.LookUps.Select(x => new LookUpResponse
-                {
-                    Id = x.Id,
-                    Name = x.Name,
-                    Code = "DISTRICT",
-                    StateId = x.StateId
-                }));
-
-            // Attach Cities
-            response.LookUps.AddRange(
-                cities.LookUps.Select(x => new LookUpResponse
-                {
-                    Id = x.Id,
-                    Name = x.Name,
-                    Code = "CITY",
-                    DistrictId = x.DistrictId
-                }));
-
-            // Cache response
-            _cache.Set(cacheKey, response,
-                new MemoryCacheEntryOptions
-                {
-                    AbsoluteExpirationRelativeToNow =
-                        TimeSpan.FromMinutes(5)
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
                 });
-
-            return response;
+            }
+            return response ?? new LookUpResponseList();
         }
 
         #endregion

@@ -326,24 +326,41 @@ namespace Aurelyn.API.Controllers
                     return new ObjectResult(apiResponse);
                 }
 
-                var result = await _userService.InviteAsync(
-                    inviteRequest,
-                    userId,
-                    tenantId);
+                var result = await _userService.InviteAsync(inviteRequest, userId, tenantId);
 
-                if (result.ReturnValue == 0)
+                switch (result.ReturnValue)
                 {
-                    apiResponse = CreateSuccessApiResponse(
-                        result,
-                        HttpStatusCode.OK,
-                        "User invited successfully.");
-                }
-                else
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.BadRequest,
-                        "Failed to invite user. Please check the invitation details.");
+                    case 0:
+                        await WriteAuditAsync(tenantId, userId, "INSERT", "tbl_Users",
+                            inviteRequest.Email, "User invited");
+
+                        apiResponse = CreateSuccessApiResponse(
+                            result, HttpStatusCode.OK, "Invitation sent successfully.");
+                        break;
+
+                    case 1:
+                        apiResponse = CreateFailedApiResponse(
+                            "", HttpStatusCode.BadRequest, "The selected role is invalid or inactive.");
+                        break;
+
+                    case 2:
+                        apiResponse = CreateFailedApiResponse(
+                            "", HttpStatusCode.Conflict, "This email is already registered.");
+                        break;
+
+                    case -100:
+                        await WriteAuditAsync(tenantId, userId, "INSERT", "tbl_Users",
+                            inviteRequest.Email, "User invited, email failed");
+
+                        apiResponse = CreateSuccessApiResponse(
+                            result, HttpStatusCode.OK,
+                            "User invited, but the email could not be sent. Invite again to resend.");
+                        break;
+
+                    default:
+                        apiResponse = CreateFailedApiResponse(
+                            "", HttpStatusCode.InternalServerError, "Unable to invite the user.");
+                        break;
                 }
             }
             catch (Exception ex)
@@ -499,206 +516,6 @@ namespace Aurelyn.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "GetProfileCompletion error");
-
-                apiResponse = CreateFailedApiResponse(
-                    "",
-                    HttpStatusCode.InternalServerError,
-                    "An error occurred while processing your request.");
-            }
-
-            return new ObjectResult(apiResponse);
-        }
-        #endregion
-
-        #region PreviewProfile
-        [HttpGet]
-        [Route("preview-profile")]
-        [Authorize]
-        public async Task<IActionResult> PreviewProfile([FromQuery] int userId)
-        {
-            var apiResponse = new ApiResponse();
-
-            try
-            {
-                var actingUserId = CurrentUserId ?? 0;
-                var tenantId = CurrentTenantId ?? 0;
-
-                if (actingUserId <= 0 || tenantId <= 0)
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.Unauthorized,
-                        "Invalid access token.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                if (userId <= 0)
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.BadRequest,
-                        "Invalid user ID.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                var result = await _userService.GetUserProfilePreviewAsync(userId,tenantId);
-
-                if (result == null)
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.NotFound,
-                        "User profile not found.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                apiResponse = CreateSuccessApiResponse(
-                    result,
-                    HttpStatusCode.OK,
-                    "User profile retrieved successfully.");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "PreviewProfile error");
-
-                apiResponse = CreateFailedApiResponse(
-                    "",
-                    HttpStatusCode.InternalServerError,
-                    "An error occurred while retrieving the user profile.");
-            }
-
-            return new ObjectResult(apiResponse);
-        }
-
-        #endregion
-
-        #region ApproveProfile
-        [HttpPost]
-        [Route("approve-profile")]
-        [Authorize]
-        public async Task<IActionResult> ApproveProfile(
-            [FromBody] ProfileApprovalRequest request)
-        {
-            var apiResponse = new ApiResponse();
-
-            try
-            {
-                if (request == null || request.UserId <= 0)
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.BadRequest,
-                        "Invalid user details.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                var userId = CurrentUserId ?? 0;
-                var tenantId = CurrentTenantId ?? 0;
-
-                if (userId <= 0 || tenantId <= 0)
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.Unauthorized,
-                        "Invalid access token.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                var result = await _userService.ApproveProfileAsync(
-                    request.UserId,
-                    userId,
-                    tenantId);
-
-                apiResponse = result.ReturnValue == 0
-                    ? CreateSuccessApiResponse(
-                        result,
-                        HttpStatusCode.OK,
-                        "Profile approved successfully.")
-                    : CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.BadRequest,
-                        "Unable to approve profile.");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "ApproveProfile error. UserId: {UserId}",
-                    request?.UserId);
-
-                apiResponse = CreateFailedApiResponse(
-                    "",
-                    HttpStatusCode.InternalServerError,
-                    "An error occurred while processing your request.");
-            }
-
-            return new ObjectResult(apiResponse);
-        }
-        #endregion
-
-        #region RejectProfile
-        [HttpPost]
-        [Route("reject-profile")]
-        [Authorize]
-        public async Task<IActionResult> RejectProfile(
-            [FromBody] ProfileRejectionRequest request)
-        {
-            var apiResponse = new ApiResponse();
-
-            try
-            {
-                if (request == null ||
-                    request.UserId <= 0 ||
-                    string.IsNullOrWhiteSpace(request.Reason))
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.BadRequest,
-                        "User ID and rejection reason are required.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                var userId = CurrentUserId ?? 0;
-                var tenantId = CurrentTenantId ?? 0;
-
-                if (userId <= 0 || tenantId <= 0)
-                {
-                    apiResponse = CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.Unauthorized,
-                        "Invalid access token.");
-
-                    return new ObjectResult(apiResponse);
-                }
-
-                var result = await _userService.RejectProfileAsync(
-                    request.UserId,
-                    request.Reason,
-                    userId,
-                    tenantId);
-
-                apiResponse = result.ReturnValue == 0
-                    ? CreateSuccessApiResponse(
-                        result,
-                        HttpStatusCode.OK,
-                        "Profile rejected successfully.")
-                    : CreateFailedApiResponse(
-                        "",
-                        HttpStatusCode.BadRequest,
-                        "Unable to reject profile.");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "RejectProfile error. UserId: {UserId}",
-                    request?.UserId);
 
                 apiResponse = CreateFailedApiResponse(
                     "",

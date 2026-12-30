@@ -1,5 +1,6 @@
 ﻿using Aurelyn.Application.Dtos.Request.User;
 using Aurelyn.Application.Dtos.Response;
+using Aurelyn.Application.Services;
 using Aurelyn.Domain.Common;
 using Aurelyn.Domain.Models;
 using Aurelyn.Domain.Models.AuditLog;
@@ -45,12 +46,10 @@ namespace Aurelyn.Application.Repositories
         Task<InvitationDetailsResult> GetInvitationDetails(string invitationTokenHash, int tenantId);
         Task<SaveResponse> CompleteInvitation(int tenantId, string invitationTokenHash, string passwordHash);
         Task<ProfileCompletionResult> GetProfileCompletion(int userId, int tenantId);
-        Task<SaveResponse> ApproveProfile(int userId, int approvedBy, int tenantId);
-        Task<SaveResponse> RejectProfile(int userId, string reason, int rejectedBy, int tenantId);
         Task<UserViewList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId);
         Task<SaveResponse> Delete(int userId, int tenantId);
         Task<SaveResponse> ActiveInactive(bool isActive);
-        Task<UserVerification> GetUserProfilePreview(int userId, int tenantId);
+        Task<InvitationEmail?> GetInvitationEmailInfo(int tenantId, int userId, int invitedBy);
     }
     #endregion
 
@@ -744,93 +743,6 @@ namespace Aurelyn.Application.Repositories
         }
         #endregion
 
-        #region GetUserProfilePreview
-        public async Task<UserVerification> GetUserProfilePreview(int userId, int tenantId)
-        {
-            using (var connection = CreateConnection())
-            {
-                var parameters = new DynamicParameters();
-
-                parameters.Add("@UserId", userId);
-                parameters.Add("@TenantId", tenantId);
-
-                var result = await connection.QueryFirstOrDefaultAsync<UserVerification>(
-                    "[dbo].[Users_GetProfilePreview]",
-                    parameters,
-                    commandType: CommandType.StoredProcedure
-                );
-
-                return result;
-            }
-        }
-
-        #endregion
-
-        #region ApproveProfile
-        public async Task<SaveResponse> ApproveProfile(int userId, int approvedBy, int tenantId)
-        {
-            var data = new SaveResponse();
-
-            using (var dbConnection = CreateConnection())
-            {
-                var parameters = new DynamicParameters();
-
-                parameters.Add("@UserId", userId);
-                parameters.Add("@ApprovedBy", approvedBy);
-                parameters.Add("@TenantId", tenantId);
-
-                parameters.Add(
-                    "@ReturnValue",
-                    dbType: DbType.Int32,
-                    direction: ParameterDirection.ReturnValue);
-
-                dbConnection.Open();
-
-                await dbConnection.ExecuteAsync(
-                    "[dbo].[Users_ApproveProfile]",
-                    parameters,
-                    commandType: CommandType.StoredProcedure);
-
-                data.ReturnValue = parameters.Get<int>("@ReturnValue");
-            }
-
-            return data;
-        }
-        #endregion
-
-        #region RejectProfile
-        public async Task<SaveResponse> RejectProfile(int userId, string reason, int rejectedBy, int tenantId)
-        {
-            var data = new SaveResponse();
-
-            using (var dbConnection = CreateConnection())
-            {
-                var parameters = new DynamicParameters();
-
-                parameters.Add("@UserId", userId);
-                parameters.Add("@Reason", reason);
-                parameters.Add("@RejectedBy", rejectedBy);
-                parameters.Add("@TenantId", tenantId);
-
-                parameters.Add(
-                    "@ReturnValue",
-                    dbType: DbType.Int32,
-                    direction: ParameterDirection.ReturnValue);
-
-                dbConnection.Open();
-
-                await dbConnection.ExecuteAsync(
-                    "[dbo].[Users_RejectProfile]",
-                    parameters,
-                    commandType: CommandType.StoredProcedure);
-
-                data.ReturnValue = parameters.Get<int>("@ReturnValue");
-            }
-
-            return data;
-        }
-        #endregion
-
         #region List
         public async Task<UserViewList> List(UserSortWithPageParameters userSortWithPageParameters, int userId, int tenantId)
         {
@@ -908,6 +820,17 @@ namespace Aurelyn.Application.Repositories
                 dbConnection.Close();
             }
             return data;
+        }
+        #endregion
+
+        #region GetInvitationEmailInfo
+        public async Task<InvitationEmail?> GetInvitationEmailInfo(int tenantId, int userId, int invitedBy)
+        {
+            using var connection = CreateConnection();
+            return await connection.QueryFirstOrDefaultAsync<InvitationEmail>(
+                "[dbo].[Users_GetInvitationEmailInfo]",
+                new { TenantId = tenantId, UserId = userId, InvitedBy = invitedBy },
+                commandType: CommandType.StoredProcedure);
         }
         #endregion
     }

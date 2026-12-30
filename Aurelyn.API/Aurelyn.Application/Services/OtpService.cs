@@ -11,6 +11,7 @@ namespace Aurelyn.Application.Services
     public interface IOtpService
     {
         Task SendOtpAsync(string email, string code, string purpose, int expiryMinutes);
+        Task SendInvitationAsync(InvitationEmail info);
     }
     #endregion
     public class OtpService : IOtpService
@@ -71,9 +72,34 @@ namespace Aurelyn.Application.Services
         }
         #endregion
 
-        #region Helpers
+        public async Task SendInvitationAsync(InvitationEmail info)
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_emailSettings.FromName, _emailSettings.FromEmail));
+            message.To.Add(MailboxAddress.Parse(info.InvitedEmail));
+            message.ReplyTo.Add(new MailboxAddress(info.InviterName, info.InviterEmail));
+            message.Subject = InvitationEmailTemplate.Subject(info);
+            message.Body = new BodyBuilder
+            {
+                HtmlBody = InvitationEmailTemplate.Html(info),
+                TextBody = InvitationEmailTemplate.Text(info)
+            }.ToMessageBody();
 
-        // ===== Aurelyn Care - Login Page Color Theme =====
+            var secureOption = _emailSettings.Port == 465
+                ? SecureSocketOptions.SslOnConnect
+                : _emailSettings.EnableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
+
+            using var client = new MailKit.Net.Smtp.SmtpClient();
+            await client.ConnectAsync(_emailSettings.Host, _emailSettings.Port, secureOption);
+
+            if (!string.IsNullOrWhiteSpace(_emailSettings.Username))
+                await client.AuthenticateAsync(_emailSettings.Username, _emailSettings.Password);
+
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
+        }
+
+        #region Helpers
         private const string ColorPageBg = "#090d19";    // Outer dark background
         private const string ColorCardBg = "#151f35";    // OTP email card
         private const string ColorCodeBg = "#0c1427";    // OTP code background
